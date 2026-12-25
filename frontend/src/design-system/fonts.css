@@ -1,0 +1,32 @@
+/*
+ * Geist and Geist Mono, self-hosted (SIL OFL 1.1). Import whole weights, never
+ * the latin-400.css style subset files: those have no unicode-range, so a second
+ * subset of the same weight replaces the first. With ranges, the browser fetches
+ * only the files a page needs, such as latin-ext for Turkish or Czech bank names.
+ */
+@import "@fontsource/geist/400.css";
+@import "@fontsource/geist/500.css";
+@import "@fontsource/geist/600.css";
+@import "@fontsource/geist/700.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+@import "@fontsource/geist-mono/600.css";
+
+/* Metric-matched fallbacks keep the swap to Geist from shifting layout. Same
+   values as landing/client/styles/landing.css. */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial");
+  size-adjust: 101.9%;
+  ascent-override: 98.62%;
+  descent-override: 28.95%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Courier New");
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}

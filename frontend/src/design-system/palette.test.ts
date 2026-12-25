@@ -25,7 +25,6 @@ const SAME: Record<string, string> = {
   "--color-action-border": "--accLine",
   "--color-on-action": "--surface",
   "--color-on-danger": "--surface",
-  "--color-danger-hover": "--bad",
   "--color-action-fill": "--accFill",
   "--color-action-fill-hover": "--accFillHover",
   "--color-on-action-fill": "--onAcc",
@@ -55,6 +54,9 @@ const SAME: Record<string, string> = {
   "--font-mono": "--font-mono",
 };
 
+/** Tokens for things the landing page does not have. */
+const APP_ONLY = ["--color-danger-hover"];
+
 function theme(css: string, selector: string | null) {
   const tokens = { ...declarationsOf(css, ":root"), ...(selector ? declarationsOf(css, selector) : {}) };
   const follow = (value: string): string => {
@@ -67,7 +69,7 @@ function theme(css: string, selector: string | null) {
 describe("the app and the landing page share one palette", () => {
   it("maps every colour token the app defines", () => {
     const colours = Object.keys(declarationsOf(APP_CSS, ":root")).filter((name) => /^--(color|shade)-/.test(name));
-    expect(colours.filter((name) => !(name in SAME))).toEqual([]);
+    expect(colours.filter((name) => !(name in SAME))).toEqual(APP_ONLY);
   });
 
   it.each([

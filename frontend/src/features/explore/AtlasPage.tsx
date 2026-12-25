@@ -23,7 +23,6 @@ import { coverageCounts } from "./atlas/atlasEncoding";
 import { parseAtlasTopology } from "./atlas/atlasTopology";
 import { buildAtlasContext } from "../tutor/tutorContext";
 import { usePublishTutorContext } from "../tutor/tutorSurfaceStore";
-import "../../design-system/landing-scope.css";
 import "./atlas/AtlasPage.css";
 import topologyUrl from "./atlas/assets/countries-50m.json?url";
 
@@ -156,7 +155,7 @@ export function AtlasPage() {
   }));
 
   return (
-    <div className="surface-landing explore atlas" data-view={view} data-scope={scope}>
+    <div className="explore atlas" data-view={view} data-scope={scope}>
       <header className="atlas__title-block">
         <p className="atlas__eyebrow">Explore / Network position</p>
         <h1>Correspondent atlas</h1>

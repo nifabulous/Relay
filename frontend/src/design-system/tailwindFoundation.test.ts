@@ -16,6 +16,10 @@ const globalCss = readFileSync(
   resolve(process.cwd(), "src/design-system/global.css"),
   "utf8",
 );
+const fontsCss = readFileSync(
+  resolve(process.cwd(), "src/design-system/fonts.css"),
+  "utf8",
+);
 const indexHtml = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
 const cossThemeCss = readFileSync(
   resolve(process.cwd(), "src/design-system/coss-theme.css"),
@@ -64,20 +68,34 @@ describe("Tailwind foundation", () => {
     expect(globalCss).not.toContain("a:not(.relay-btn):hover");
   });
 
-  it("delivers Google Fonts from the document head instead of eager CSS", () => {
-    expect(indexHtml).toContain(
-      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" />',
-    );
-    expect(globalCss).not.toContain("https://fonts.googleapis.com/css2");
+  it("self-hosts Geist and Geist Mono, and requests nothing from another origin", () => {
+    expect(globalCss).toContain('@import "./fonts.css";');
+    for (const file of ["geist/400", "geist/500", "geist/600", "geist/700", "geist-mono/400", "geist-mono/500", "geist-mono/600"]) {
+      expect(fontsCss).toContain(`@import "@fontsource/${file}.css";`);
+    }
+    expect(indexHtml).not.toMatch(/(?:href|src)="(?:https?:)?\/\//);
   });
 
-  it("runs the pre-paint theme bootstrap before the third-party font request", () => {
-    const fontLink = indexHtml.indexOf("https://fonts.googleapis.com/css2");
+  // The single-subset files (latin-400.css) carry no unicode-range. Two of the same weight are then the same face,
+  // and the later one wins for every character: latin-ext, which has no basic Latin letters.
+  it("imports only font files that split their subsets by unicode-range", () => {
+    const imports = [...fontsCss.matchAll(/@import "@fontsource\/([^"]+)"/g)].map((match) => match[1]);
+    expect(imports).toHaveLength(7);
+    for (const file of imports) {
+      const css = readFileSync(resolve(process.cwd(), "node_modules/@fontsource", file), "utf8");
+      const faces = css.match(/@font-face/g) ?? [];
+      expect(faces.length, file).toBeGreaterThan(1);
+      expect(css.match(/unicode-range/g), file).toHaveLength(faces.length);
+    }
+  });
+
+  it("sets the theme before the app loads, so the first paint is in the right one", () => {
+    const app = indexHtml.indexOf('src="/src/main.tsx"');
     const themeBootstrap = indexHtml.indexOf('var theme = "system";');
 
-    expect(fontLink).toBeGreaterThanOrEqual(0);
+    expect(app).toBeGreaterThanOrEqual(0);
     expect(themeBootstrap).toBeGreaterThanOrEqual(0);
-    expect(themeBootstrap).toBeLessThan(fontLink);
+    expect(themeBootstrap).toBeLessThan(app);
   });
 
   it("exposes the standard Coss radius alias", () => {

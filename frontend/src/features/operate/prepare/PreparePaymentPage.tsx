@@ -21,7 +21,6 @@ import { CorrespondentOptions } from "../../../design-system/correspondent-optio
 import { LinesRoute } from "../../../design-system/payment-route/LinesRoute";
 import { prepareRouteStops, prepareRouteSummary } from "./prepareRoute";
 import { groupByCurrency } from "../../explore/ssiGrouping";
-import "../../../design-system/landing-scope.css";
 import "./PreparePaymentPage.css";
 import { recordActivity } from "../../../lib/persistence/storage";
 import { SsiProvenance } from "../../explore/SsiProvenance";
@@ -421,7 +420,7 @@ export function PreparePaymentPage() {
   };
 
   return (
-    <div className="surface-landing prepare-payment">
+    <div className="prepare-payment">
       <div className="prepare-payment__header">
         <h1>Prepare a payment</h1>
         <p className="measure">

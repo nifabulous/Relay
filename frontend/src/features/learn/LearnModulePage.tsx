@@ -11,7 +11,6 @@ import { buildLessonContext } from "../tutor/tutorContext";
 import { withLearnerSummary } from "../tutor/tutorLearnerContext";
 import { usePublishTutorContext } from "../tutor/tutorSurfaceStore";
 import { loadPracticeState } from "./practice/practiceStore";
-import "../../design-system/landing-scope.css";
 import "./LearnPage.css";
 
 export function LearnModulePage() {
@@ -120,7 +119,7 @@ export function LearnModulePage() {
 
   if (!mod) {
     return (
-      <div className="surface-landing learn-page">
+      <div className="learn-page">
         <h1>Module not found</h1>
         <Link to="/learn" className="relay-btn relay-btn--secondary">Back to curriculum</Link>
       </div>
@@ -156,7 +155,7 @@ export function LearnModulePage() {
 
   if (!unlocked) {
     return (
-      <div className="surface-landing learn-page">
+      <div className="learn-page">
         <div className="learn-locked">
           <h1>Locked: {mod.title}</h1>
           <p>Complete the prerequisite modules first.</p>
@@ -167,7 +166,7 @@ export function LearnModulePage() {
   }
 
   return (
-    <div className="surface-landing learn-page">
+    <div className="learn-page">
       <nav className="learn-breadcrumb" aria-label="Breadcrumb">
         <Link to="/learn">Learn</Link>
         <span aria-hidden="true">/</span>

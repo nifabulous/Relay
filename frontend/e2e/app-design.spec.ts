@@ -8,10 +8,10 @@ import { onceInDesktopProject } from "./helpers/once";
 const MODULE_IDS = CURRICULUM.map((module) => module.id);
 
 /**
- * Every workspace on the landing tokens, checked as rendered. Unit tests read
- * the stylesheets; this covers what only a browser can answer: the font each
- * element ends up with, whether the new metrics overflow, and the contrast of
- * the pairs that actually paint. Add a route here when its workspace migrates.
+ * Every app route, checked as rendered. Unit tests read the stylesheets; this
+ * covers what only a browser can answer: the font each element ends up with,
+ * whether the content overflows, and the contrast of the pairs that actually
+ * paint. Add new routes here.
  */
 const ROUTES: Array<{ path: string; ready: string }> = [
   { path: "/app/", ready: ".overview__heading" },
@@ -41,13 +41,16 @@ const ROUTES: Array<{ path: string; ready: string }> = [
   { path: "/app/operate/stp", ready: ".stp-page h1" },
 ];
 
-/** Text elements inside a scoped root that did not end up in Geist. */
-async function textOutsideGeist(scopedRoot: Locator) {
-  return scopedRoot.evaluate((root) => {
+/** Some pages wait on a slow endpoint: SSI quality reads every instruction. On a busy machine 5 seconds is too few. */
+const READY_TIMEOUT = 20_000;
+
+/** Text elements inside a root that did not end up in Geist. */
+async function textOutsideGeist(root: Locator) {
+  return root.evaluate((root) => {
     const offenders = new Set<string>();
     for (const element of [root, ...root.querySelectorAll("*")]) {
       const hasText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
-      if (!hasText || element.closest("svg")) continue;
+      if (!hasText || element.closest("svg, script, style")) continue;
       const family = getComputedStyle(element).fontFamily;
       if (!/^"?Geist/.test(family)) offenders.add(`${element.tagName.toLowerCase()}.${element.className}: ${family}`);
     }
@@ -101,7 +104,7 @@ async function expectContrastInEveryTheme(page: Page, selector: string) {
   }
 }
 
-test.describe("Landing scope, as rendered", () => {
+test.describe("App design, as rendered", () => {
   test.beforeEach(async ({ page }, testInfo) => {
     onceInDesktopProject(testInfo);
     // Complete every module, so no lab is locked behind another.
@@ -116,8 +119,8 @@ test.describe("Landing scope, as rendered", () => {
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
-        await expect(page.locator(ready).first()).toBeVisible();
-        expect(await textOutsideGeist(page.locator("main .surface-landing")), `${width}px`).toEqual([]);
+        await expect(page.locator(ready).first()).toBeVisible({ timeout: READY_TIMEOUT });
+        expect(await textOutsideGeist(page.locator("body")), `${width}px`).toEqual([]);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
       }
@@ -127,17 +130,22 @@ test.describe("Landing scope, as rendered", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
-      await expect(page.locator(ready).first()).toBeVisible();
+      await expect(page.locator(ready).first()).toBeVisible({ timeout: READY_TIMEOUT });
       await expectContrastInEveryTheme(page, "main");
     });
   }
 
   // The checks above read the declared family. This one asks which font files the browser painted with, so a
-  // missing or renamed web font cannot hide behind a fallback. It needs the network: the faces are on Google Fonts.
-  test("text is painted with the Geist web fonts, not a fallback", async ({ page, browserName }) => {
+  // missing or renamed web font cannot hide behind a fallback.
+  test("text is painted with the self-hosted Geist fonts, not a fallback", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "reads painted fonts through the Chrome DevTools Protocol");
+    const elsewhere: string[] = [];
+    page.on("request", (request) => {
+      const { protocol, host } = new URL(request.url());
+      if (protocol.startsWith("http") && host !== "127.0.0.1:8000") elsewhere.push(request.url());
+    });
     await page.goto("/app/explore/ssi-quality");
-    await expect(page.locator(".ssi-quality strong.mono").first()).toBeVisible();
+    await expect(page.locator(".ssi-quality strong.mono").first()).toBeVisible({ timeout: READY_TIMEOUT });
     await page.evaluate(() =>
       Promise.all(["400 16px Geist", '400 16px "Geist Mono"', '700 16px "Geist Mono"'].map((font) => document.fonts.load(font))),
     );
@@ -145,16 +153,18 @@ test.describe("Landing scope, as rendered", () => {
     await client.send("DOM.enable");
     await client.send("CSS.enable");
     const { root } = await client.send("DOM.getDocument");
+    // Each weight is its own file, and names itself, such as "Geist Mono SemiBold".
     for (const [selector, family] of [
-      [".ssi-quality p.measure", "Geist"],
-      [".ssi-quality strong.mono", "Geist Mono"],
-    ]) {
+      [".ssi-quality p.measure", /^Geist(?! Mono)/],
+      [".ssi-quality strong.mono", /^Geist Mono/],
+    ] as const) {
       const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
       const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
       expect(fonts.map(({ familyName, isCustomFont }) => ({ familyName, isCustomFont })), selector).toEqual([
-        { familyName: family, isCustomFont: true },
+        { familyName: expect.stringMatching(family), isCustomFont: true },
       ]);
     }
+    expect(elsewhere, "requests to another origin").toEqual([]);
   });
 
   test("the Prepare route preview keeps every word whole", async ({ page }) => {
@@ -206,7 +216,7 @@ test.describe("Landing scope, as rendered", () => {
     }
   });
 
-  // Select popups render on <body>, outside the page root and outside <main>.
+  // Select popups render on <body>, outside <main>.
   test("an open select popup matches the page it belongs to", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/app/explore/ssi-quality");
