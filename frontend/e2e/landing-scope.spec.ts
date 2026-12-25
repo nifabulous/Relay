@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
  * Every workspace on the landing tokens, checked as rendered. Unit tests read
@@ -19,9 +19,9 @@ const ROUTES: Array<{ path: string; ready: string }> = [
   { path: "/app/explore/atlas", ready: ".atlas h1" },
 ];
 
-/** Text elements inside the scope that did not end up in Geist. */
-async function textOutsideGeist(page: Page) {
-  return page.locator("main .surface-landing").evaluate((root) => {
+/** Text elements inside a scoped root that did not end up in Geist. */
+async function textOutsideGeist(scopedRoot: Locator) {
+  return scopedRoot.evaluate((root) => {
     const offenders = new Set<string>();
     for (const element of [root, ...root.querySelectorAll("*")]) {
       const hasText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
@@ -31,6 +31,18 @@ async function textOutsideGeist(page: Page) {
     }
     return [...offenders];
   });
+}
+
+async function expectContrastInEveryTheme(page: Page, selector: string) {
+  for (const theme of ["light", "dark", "black"]) {
+    await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+    const { violations, passes } = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast"]).analyze();
+    const failing = violations.flatMap(({ nodes }) =>
+      nodes.map(({ target, any }) => `${target.join(" ")}: ${any[0]?.data?.contrastRatio}`),
+    );
+    expect(failing, theme).toEqual([]);
+    expect(passes.length, `${theme}: axe measured nothing in ${selector}`).toBeGreaterThan(0);
+  }
 }
 
 test.describe("Landing scope, as rendered", () => {
@@ -44,7 +56,7 @@ test.describe("Landing scope, as rendered", () => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
         await expect(page.locator(ready).first()).toBeVisible();
-        expect(await textOutsideGeist(page), `${width}px`).toEqual([]);
+        expect(await textOutsideGeist(page.locator("main .surface-landing")), `${width}px`).toEqual([]);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
       }
@@ -55,14 +67,18 @@ test.describe("Landing scope, as rendered", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
       await expect(page.locator(ready).first()).toBeVisible();
-      for (const theme of ["light", "dark", "black"]) {
-        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-        const { violations } = await new AxeBuilder({ page }).include("main").withRules(["color-contrast"]).analyze();
-        const failing = violations.flatMap(({ nodes }) =>
-          nodes.map(({ target, any }) => `${target.join(" ")}: ${any[0]?.data?.contrastRatio}`),
-        );
-        expect(failing, theme).toEqual([]);
-      }
+      await expectContrastInEveryTheme(page, "main");
     });
   }
+
+  // Select popups render on <body>, outside the page root and outside <main>.
+  test("an open select popup matches the page it belongs to", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/app/explore/ssi-quality");
+    await page.getByRole("combobox").first().click();
+    const popup = page.locator(".relay-select__popup");
+    await expect(popup.getByRole("option").first()).toBeVisible();
+    expect(await textOutsideGeist(popup)).toEqual([]);
+    await expectContrastInEveryTheme(page, ".relay-select__popup");
+  });
 });
