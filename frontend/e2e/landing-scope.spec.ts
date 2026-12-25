@@ -93,7 +93,8 @@ test.describe("Landing scope, as rendered", () => {
 
   // The checks above read the declared family. This one asks which font files the browser painted with, so a
   // missing or renamed web font cannot hide behind a fallback. It needs the network: the faces are on Google Fonts.
-  test("text is painted with the Geist web fonts, not a fallback", async ({ page }) => {
+  test("text is painted with the Geist web fonts, not a fallback", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "reads painted fonts through the Chrome DevTools Protocol");
     await page.goto("/app/explore/ssi-quality");
     await expect(page.locator(".ssi-quality strong.mono").first()).toBeVisible();
     await page.evaluate(() =>

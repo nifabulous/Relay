@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 type Rgb = { r: number; g: number; b: number };
 
@@ -159,6 +159,18 @@ test("resolves Coss semantic aliases with readable light and dark contrast", asy
   }
 });
 
+/** The colour a token paints inside `selector`, which may be in the landing scope and so differ from :root. */
+async function tokenColour(page: Page, selector: string, token: string) {
+  return page.locator(selector).first().evaluate((element, name) => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = `var(${name})`;
+    element.append(probe);
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return value;
+  }, token);
+}
+
 test("uses the shared Relay Button treatment without losing router navigation", async ({ page }) => {
   await page.goto("/app");
 
@@ -175,10 +187,11 @@ test("uses the shared Relay Button treatment without losing router navigation", 
     };
   });
 
-  expect(styles.borderRadius).toBe("8px");
+  // Overview is on the landing tokens, so its buttons take the landing variant.
+  expect(styles.borderRadius).toBe("10px");
   expect(styles.minHeight).toBe("48px");
   expect(styles.borderWidth).toBe("1px");
-  expect(styles.fontFamily).toContain("Instrument Sans");
+  expect(styles.fontFamily).toMatch(/^"?Geist/);
 
   await action.click();
   await expect(page).toHaveURL(/\/app\/explore\?intro=1$/);
@@ -187,14 +200,7 @@ test("uses the shared Relay Button treatment without losing router navigation", 
 test("gives the active Overview and Explore links a distinct hover state", async ({ page }) => {
   test.skip((await page.viewportSize())?.width! < 1024, "desktop rail hover assertion");
   await page.goto("/app");
-  const expectedHoverBackground = await page.evaluate(() => {
-    const probe = document.createElement("span");
-    probe.style.backgroundColor = "var(--color-surface-2)";
-    document.body.append(probe);
-    const value = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return value;
-  });
+  const expectedHoverBackground = await tokenColour(page, ".app-shell__rail", "--color-surface-2");
 
   for (const route of ["/app", "/app/explore"]) {
     await page.goto(route);
@@ -268,11 +274,15 @@ test("preserves the dark-theme tutor surface elevation treatment", async ({ page
 
   await page.getByRole("button", { name: /^Tutor$/i }).click();
   await expect(page.getByRole("dialog", { name: "Tutor" })).toBeVisible();
+  // Dark lifts a floating surface by its colour: one step up from the page's own surface, and no shadow.
+  const raised = await tokenColour(page, ".tutor-fab-cluster", "--color-surface-2");
+  const border = await tokenColour(page, ".tutor-fab-cluster", "--color-floating-border");
+  expect(raised).not.toBe(await tokenColour(page, ".tutor-fab-cluster", "--color-surface"));
   await expect
     .poll(() =>
       page.locator(".tutor-fab").evaluate((element) => getComputedStyle(element).backgroundColor),
     )
-    .toBe("rgb(30, 38, 53)");
+    .toBe(raised);
 
   const styles = await page.locator(".tutor-fab, .tutor-floating-panel").evaluateAll((elements) =>
     elements.map((element) => {
@@ -285,8 +295,8 @@ test("preserves the dark-theme tutor surface elevation treatment", async ({ page
     }),
   );
   for (const style of styles) {
-    expect(style.background).toBe("rgb(30, 38, 53)");
-    expect(style.borderColor).toBe("rgb(110, 130, 173)");
+    expect(style.background).toBe(raised);
+    expect(style.borderColor).toBe(border);
     expect(style.boxShadow).toBe("none");
   }
 });
