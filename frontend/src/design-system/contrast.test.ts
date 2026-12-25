@@ -678,6 +678,10 @@ describe("landing scope", () => {
       })),
     );
 
+  // Rules whose tokens reach every page in every theme: the document root, and the landing scope on each page root.
+  // A theme block may only redefine these, which the palette tests above check.
+  const GLOBAL_SCOPE = /^(?::root|\.surface-landing)$/;
+
   // Surfaces that hold text. A translucent one is painted over the card surface.
   const TEXT_SURFACES = [
     "--color-canvas",
@@ -811,25 +815,25 @@ describe("landing scope", () => {
 
   // The workspaces above are feature stylesheets. The shell and shared component styles have no such list, so check
   // the whole app: a misspelt token with a fallback paints the fallback in every theme and nothing else notices.
-  it("no app stylesheet reads a token that nothing defines", () => {
+  it("every token an app stylesheet reads is global, apart from the ones named here", () => {
+    // A token set on one element reaches only what is inside it, so each is named with the rule that sets it for
+    // every rule that reads it. FloatingTutorLauncher.test.tsx checks these values.
+    const LOCAL = ["app-shell/AppShell.css .app-shell__main: --tutor-reserve"];
     const SRC = resolve(FEATURES, "..");
-    const appFiles = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter((path) => !path.startsWith("landing"));
-    const read = (path: string) => readFileSync(join(SRC, path), "utf8");
-    const rules = appFiles
-      .filter((path) => path.endsWith(".css"))
-      .flatMap((path) => cssRules(read(path)).map((rule) => ({ path, ...rule })));
-    const defined = new Set(rules.flatMap(({ declarations }) => Object.keys(declarations).filter((prop) => prop.startsWith("--"))));
-    // Components also set some inline, as style={{ "--name": value }}.
-    for (const path of appFiles.filter((name) => /\.tsx$/.test(name) && !/\.test\.tsx$/.test(name))) {
-      for (const [, name] of read(path).matchAll(/["'](--[\w-]+)["']/g)) defined.add(name);
-    }
-    expect(defined.size).toBeGreaterThan(100);
-    const undefinedReads = rules.flatMap(({ path, selector, declarations }) =>
-      tokensRead(Object.values(declarations).join(" "))
-        .filter((token) => !defined.has(token))
-        .map((token) => `${path} ${selector}: ${token}`),
+    const rules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith(".css") && !path.startsWith("landing"))
+      .flatMap((path) => cssRules(readFileSync(join(SRC, path), "utf8")).map((rule) => ({ path, ...rule })));
+    const global = new Set(
+      rules.filter(({ selector }) => GLOBAL_SCOPE.test(selector)).flatMap(({ declarations }) => Object.keys(declarations)),
     );
-    expect(undefinedReads).toEqual([]);
+    expect(global.size).toBeGreaterThan(80);
+    const notGlobal = rules.flatMap(({ path, selector, declarations }) =>
+      tokensRead(Object.values(declarations).join(" "))
+        .filter((token) => !global.has(token))
+        // The controls inside .app-shell__main inherit from it, so they count as the same place.
+        .map((token) => `${path} ${selector.split(" ")[0]}: ${token}`),
+    );
+    expect([...new Set(notGlobal)]).toEqual(LOCAL);
   });
 
   it.each(THEMES)("%s theme text on the action fill is at least 4.5:1 in every state", (_name, tokens) => {
