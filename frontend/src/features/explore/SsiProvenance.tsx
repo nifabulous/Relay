@@ -1,3 +1,5 @@
+import "./SsiProvenance.css";
+
 /**
  * Provenance badge for a settlement instruction.
  *

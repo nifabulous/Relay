@@ -227,7 +227,7 @@ textarea:disabled {
   width: 100%;
   min-height: 40px;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   color: var(--color-ink-strong);
   font-size: var(--text-sm);
   cursor: pointer;

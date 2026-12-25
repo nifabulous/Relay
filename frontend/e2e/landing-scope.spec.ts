@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { CURRICULUM } from "../src/features/learn/curriculum";
+import { onceInDesktopProject } from "./helpers/once";
 
 const MODULE_IDS = CURRICULUM.map((module) => module.id);
 
@@ -17,6 +18,11 @@ const ROUTES: Array<{ path: string; ready: string }> = [
   { path: "/app/explore", ready: ".explore h1" },
   { path: "/app/explore/banks", ready: ".bank-directory__table tbody tr" },
   { path: "/app/explore/banks/CITIUS33XXX", ready: ".bank-route" },
+  // Banks with settlement instructions, one for each provenance label. They have few currencies on purpose: axe cannot
+  // measure currency tabs that are scrolled out of view.
+  { path: "/app/explore/banks/ABNGGHACXXX", ready: ".ssi-provenance--unverified" },
+  { path: "/app/explore/banks/HABBPKKAXXX", ready: ".ssi-provenance--archived" },
+  { path: "/app/explore/banks/GTBINGLAXXX", ready: ".ssi-provenance--illustrative" },
   { path: "/app/explore/schemes", ready: ".schemes-page h1" },
   { path: "/app/explore/glossary", ready: ".glossary-entry" },
   { path: "/app/explore/ssi-quality", ready: ".ssi-quality__table-wrap" },
@@ -51,18 +57,33 @@ async function textOutsideGeist(scopedRoot: Locator) {
 async function expectContrastInEveryTheme(page: Page, selector: string) {
   for (const theme of ["light", "dark", "black"]) {
     await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-    const { violations, passes } = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast"]).analyze();
+    const { violations, incomplete, passes } = await new AxeBuilder({ page })
+      .include(selector)
+      .withRules(["color-contrast"])
+      .analyze();
     const failing = violations.flatMap(({ nodes }) =>
       nodes.map(({ target, any }) => `${target.join(" ")}: ${any[0]?.data?.contrastRatio}`),
     );
     expect(failing, theme).toEqual([]);
+    // Axe reports what it cannot measure as incomplete, not as a violation. Two kinds are expected: arrows and ticks
+    // hidden from assistive technology, and text one character long. contrast.test.ts measures the colours of both
+    // from the stylesheets. Anything else has to be looked at.
+    const undecided: string[] = [];
+    for (const { target, any } of incomplete.flatMap(({ nodes }) => nodes)) {
+      const css = target.join(" ");
+      const reason = any[0]?.data?.messageKey;
+      if (reason === "shortTextContent") continue;
+      const decorative = await page.locator(css).first().evaluate((node) => node.closest('[aria-hidden="true"]') !== null);
+      if (!decorative) undecided.push(`${css}: ${reason}`);
+    }
+    expect(undecided, theme).toEqual([]);
     expect(passes.length, `${theme}: axe measured nothing in ${selector}`).toBeGreaterThan(0);
   }
 }
 
 test.describe("Landing scope, as rendered", () => {
   test.beforeEach(async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "sets its own viewports and themes, so one project covers it");
+    onceInDesktopProject(testInfo);
     // Complete every module, so no lab is locked behind another.
     await page.addInitScript((completedModuleIds) => {
       localStorage.setItem("relay:progress", JSON.stringify({ schemaVersion: 1, completedModuleIds }));
@@ -77,7 +98,7 @@ test.describe("Landing scope, as rendered", () => {
         await page.goto(path);
         await expect(page.locator(ready).first()).toBeVisible();
         expect(await textOutsideGeist(page.locator("main .surface-landing")), `${width}px`).toEqual([]);
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
       }
     });
