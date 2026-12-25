@@ -655,26 +655,104 @@ describe("landing scope", () => {
     });
   });
 
-  // Overview workspace (OverviewPage.css, OverviewLaunchpad.css, OverviewLearningPulse.css, OverviewActivity.css,
-  // OverviewSystemStatus.css). Every card, panel, chip, button and status line paints --color-surface,
-  // --color-surface-2 or --color-success-bg / --color-warning-bg (opaque in every theme), and each text pair on
-  // them is already listed above: ink-strong, ink, ink-muted, action, success and warning on surface; ink-muted
-  // on surface-2 (plan chip, stage pill, icon discs); success and warning on their -bg; on-action on action
-  // (workspace icon tile); action on --color-action-surface composited over surface (stage pill, active plan chip,
-  // module glyph, reviews icon); the primary and secondary buttons. The one backdrop nothing measured is the page
-  // itself. The outlet is not scoped, so body and <main> still paint tokens.css's --color-canvas, and
-  // .surface-landing sets no background: the h1 (.overview__heading) and the tagline (.overview__tagline) are
-  // the only text outside a card, and they read the landing ink over that old canvas. Measure that mix.
+  // Overview workspace. Its stylesheets are read, not described: a colour, surface or pair added to them later
+  // has to be measured here before this passes. The outlet is not scoped, so the page behind the cards still
+  // paints tokens.css's --color-canvas, and .surface-landing sets no background. The h1 and the tagline sit
+  // straight on it, so the old canvas is a text backdrop as well.
   const OLD_PALETTES: Record<string, Tokens> = { light: LIGHT, dark: DARK, black: BLACK };
+  const OVERVIEW_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../features/overview");
+  const overviewRules = readdirSync(OVERVIEW_DIR)
+    .filter((file) => file.endsWith(".css"))
+    .flatMap((file) => {
+      const css = readFileSync(join(OVERVIEW_DIR, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+        where: `${file} ${selector.trim()}`,
+        body,
+        color: /(?:^|[;\s])color:\s*([^;]+);/.exec(body)?.[1].trim(),
+        background: /(?:^|[;\s])background(?:-color)?:\s*([^;]+);/.exec(body)?.[1].trim(),
+      }));
+    });
+  const tokenName = (value: string) => /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+
+  // Surfaces that hold text, and the surface each one is painted over when it is translucent.
+  const OVERVIEW_TEXT_SURFACES = [
+    "--color-canvas",
+    "--color-surface",
+    "--color-surface-2",
+    "--color-action-surface",
+    "--color-success-bg",
+    "--color-warning-bg",
+  ];
+  // Fills with no text on them: progress tracks, dividers and status dots.
+  const OVERVIEW_GRAPHIC_FILLS = [
+    "--color-surface-3",
+    "--color-border",
+    "--color-border-strong",
+    "--color-success",
+    "--color-warning",
+  ];
+  // Text that is only ever paired with its own background, checked rule by rule below.
+  const OVERVIEW_PAIRED_TEXT = ["--color-on-action", "--color-success", "--color-warning"];
+  // The "•" between task details: a separator, not text to read.
+  const OVERVIEW_DECORATIVE = ["OverviewLaunchpad.css .overview-launchpad__task-meta > span + span::before"];
+
+  it("the overview stylesheets use only colour tokens this block accounts for", () => {
+    expect(overviewRules.length).toBeGreaterThan(50);
+    const known = [...OVERVIEW_TEXT_SURFACES, ...OVERVIEW_GRAPHIC_FILLS, "--color-action"];
+    const unaccounted = overviewRules
+      .filter(({ background }) => background && !["none", "transparent"].includes(background))
+      .filter(({ background }) => !known.includes(tokenName(background!) ?? ""))
+      .map(({ where, background }) => `${where}: ${background}`);
+    expect(unaccounted).toEqual([]);
+    const literals = overviewRules.filter(({ body }) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body));
+    expect(literals.map(({ where }) => where)).toEqual([]);
+  });
+
   describe.each(THEMES)("%s theme overview workspace text pairs", (name, tokens) => {
     const oldCanvas = OLD_PALETTES[name]["--color-canvas"];
-    it.each([
-      ["--color-ink-strong", "h1"],
-      ["--color-ink-muted", "tagline"],
-    ])("%s on the unscoped tokens.css --color-canvas (%s) is at least 4.5:1", (fg) => {
-      expect(tokens[fg]).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(oldCanvas).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(contrastRatio(tokens[fg], oldCanvas)).toBeGreaterThanOrEqual(4.5);
+    const backdrops: Array<[string, string]> = [
+      ["the unscoped page canvas", oldCanvas],
+      ...OVERVIEW_TEXT_SURFACES.map((surface): [string, string] => [
+        surface,
+        composite(tokens[surface], tokens["--color-surface"]),
+      ]),
+    ];
+
+    it("every general text colour is at least 4.5:1 on every surface that holds text", () => {
+      const colours = new Set(
+        overviewRules
+          .filter(({ color, where }) => color && color !== "inherit" && !OVERVIEW_DECORATIVE.includes(where))
+          .map(({ color, where }) => tokenName(color!) ?? `${where}: ${color}`)
+          .filter((token) => !OVERVIEW_PAIRED_TEXT.includes(token)),
+      );
+      expect(colours.size).toBeGreaterThan(2);
+      const failures = [...colours].flatMap((fg) =>
+        backdrops
+          .map(([label, bg]) => ({ pair: `${fg} on ${label}`, ratio: contrastRatio(tokens[fg], bg) }))
+          .filter(({ ratio: value }) => !(value >= 4.5)),
+      );
+      expect(failures).toEqual([]);
+    });
+
+    it("every rule that sets both text and background is at least 4.5:1", () => {
+      const pairs = overviewRules.filter(({ color, background }) => tokenName(color ?? "") && tokenName(background ?? ""));
+      expect(pairs.length).toBeGreaterThan(5);
+      const failures = pairs
+        .map(({ where, color, background }) => ({
+          where,
+          ratio: contrastRatio(
+            tokens[tokenName(color!)!],
+            composite(tokens[tokenName(background!)!], tokens["--color-surface"]),
+          ),
+        }))
+        .filter(({ ratio: value }) => !(value >= 4.5));
+      expect(failures).toEqual([]);
+    });
+
+    it("success and warning text is at least 4.5:1 on the card surface", () => {
+      for (const fg of ["--color-success", "--color-warning"]) {
+        expect(contrastRatio(tokens[fg], tokens["--color-surface"]), fg).toBeGreaterThanOrEqual(4.5);
+      }
     });
   });
 
