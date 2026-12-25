@@ -189,16 +189,20 @@ test.describe("Landing scope, as rendered", () => {
     await expect(chip).toBeVisible();
     for (const theme of ["light", "dark", "black"]) {
       await setTheme(page, theme);
-      const [chipFill, disc, glyph] = await chip.evaluate((element) => {
-        const icon = element.querySelector(".status-chip__icon")!;
-        return [
-          getComputedStyle(element).backgroundColor,
-          getComputedStyle(icon).backgroundColor,
-          getComputedStyle(icon.querySelector("svg")!).stroke,
-        ];
-      });
-      expect(contrastRatio(toHex(disc), toHex(chipFill)), `${theme}: disc on chip`).toBeGreaterThanOrEqual(3);
-      expect(contrastRatio(toHex(glyph), toHex(disc)), `${theme}: glyph on disc`).toBeGreaterThanOrEqual(3);
+      // No one page shows every status, so give this chip each one in turn. The styles depend only on the class.
+      for (const status of ["success", "warning", "danger", "muted", "action"]) {
+        const [chipFill, disc, glyph] = await chip.evaluate((element, name) => {
+          element.className = `status-chip status-chip--${name}`;
+          const icon = element.querySelector(".status-chip__icon")!;
+          return [
+            getComputedStyle(element).backgroundColor,
+            getComputedStyle(icon).backgroundColor,
+            getComputedStyle(icon.querySelector("svg")!).stroke,
+          ];
+        }, status);
+        expect(contrastRatio(toHex(disc), toHex(chipFill)), `${theme} ${status}: disc on chip`).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(toHex(glyph), toHex(disc)), `${theme} ${status}: glyph on disc`).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
