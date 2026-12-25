@@ -299,8 +299,13 @@ The model and API key live in Loopkeeper's user-level config, never in this repo
   `SKIP_LOOPKEEPER_PRE_PUSH=1` only when the user approves, and say so in the PR body.
 - The policy is read from the merge base. A branch cut before `## Categories` was added to
   `.github/codex/review-policy.md` cannot be reviewed until it is rebased on `origin/main`.
-- 0.6.0 counts a *resolved* P2 in `counts.p2`, so the gate can exit 5 with nothing open. Check
-  `newOrOpen` before treating exit 5 as a real failure.
+- 0.6.0 counts a *resolved* P2 in `counts.p2`, so the gate can exit 5 with nothing open. Run the
+  review once more: a resolved finding is reported once, so the next run is clean.
+- A run with `"valid": false` or verdict `UNKNOWN` is not a pass, even though its counts are all zero.
+  The model's reply could not be parsed. Read `review.md` in the run directory, then run it again.
+- Reject a wrong finding, with evidence, using
+  `loopkeeper findings mark --repo . --run <run-id> --finding <finding-id> --as false-positive --note "<why>"`.
+  This records the decision. It does not change the gate.
 
 ## Maintainer pull request completion checklist
 
