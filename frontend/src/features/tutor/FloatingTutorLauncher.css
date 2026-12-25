@@ -32,7 +32,7 @@
   align-items: center;
   gap: var(--space-2);
   /* 44px minimum touch target — an accessibility floor, not a style choice. */
-  min-height: 44px;
+  min-height: var(--floating-button-height);
   padding: var(--space-2) var(--space-4);
 
   font-family: var(--font-ui);
@@ -125,7 +125,9 @@
   color: var(--color-ink);
 }
 
-@media (min-width: 1024px) {
+/* The complement of the shell's mobile breakpoint, so the cluster moves at the
+   same width as the space the shell keeps clear for it. */
+@media not all and (max-width: 1023px) {
   .tutor-fab-cluster {
     /* No bottom nav at this width — the rail is on the left. */
     bottom: var(--space-5);

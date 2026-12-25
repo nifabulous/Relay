@@ -453,9 +453,19 @@
   }
 }
 
-/* Desktop: keep the end of a page clear of the Tutor's availability notice. It
-   shows only when the availability probe fails, so the room exists only then. */
-@media (min-width: 1024px) {
+/* Desktop: keep the end of a page clear of the Tutor button, and of the notice
+   under it while the Tutor is unavailable. Written as the exact complement of
+   the block above: browser zoom gives fractional widths, and at 1023.5px
+   neither `max-width: 1023px` nor `min-width: 1024px` matches. */
+@media not all and (max-width: 1023px) {
+  .app-shell__main {
+    padding-bottom: var(--desktop-tutor-reserve);
+  }
+
+  .app-shell__main :where(a, button, input, select, textarea, [tabindex]):not([tabindex="-1"]) {
+    scroll-margin-bottom: var(--desktop-tutor-reserve);
+  }
+
   .app-shell:has(.tutor-fab__reason) .app-shell__main {
     padding-bottom: var(--desktop-notice-reserve);
   }

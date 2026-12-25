@@ -89,13 +89,21 @@
      token-level floor so page content can always be scrolled clear of both it
      and the fixed mobile navigation. */
   --floating-cluster-min-height: 112px;
+  /* The Tutor button alone. 44px is the minimum touch target. */
+  --floating-button-height: 44px;
   --mobile-fixed-reserve: calc(
     var(--mobile-fixed-footer-height) +
     var(--floating-cluster-min-height) +
     var(--space-3)
   );
-  /* Desktop has no fixed nav, so only the Tutor's availability notice needs
-     room: the offset the cluster sits at, its floor, and a gap. */
+  /* Desktop has no fixed nav, so only the Tutor needs room: the offset the
+     cluster sits at, what it holds, and a gap. The notice adds to the button,
+     so it gets the taller reserve. */
+  --desktop-tutor-reserve: calc(
+    var(--space-5) +
+    var(--floating-button-height) +
+    var(--space-3)
+  );
   --desktop-notice-reserve: calc(
     var(--space-5) +
     var(--floating-cluster-min-height) +

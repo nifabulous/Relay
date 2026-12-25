@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { FloatingTutorLauncher } from "./FloatingTutorLauncher";
 import { clearTutorContext, publishTutorContext } from "./tutorSurfaceStore";
 import { buildLessonContext } from "./tutorContext";
+import { cssRules, declarationsOf } from "../../test/css";
 
 /**
  * The pill is the tutor's only entry point, so "is it reachable from here?"
@@ -283,49 +284,12 @@ const LAUNCHER_CSS = readFileSync(resolve(HERE, "FloatingTutorLauncher.css"), "u
 const TOKENS_CSS = readFileSync(resolve(HERE, "../../design-system/tokens.css"), "utf8");
 const APP_SHELL_CSS = readFileSync(resolve(HERE, "../../app-shell/AppShell.css"), "utf8");
 
+// Exact complements, so one of the two reserves applies at every width. Browser zoom gives fractional widths, and
+// `min-width: 1024px` would leave 1023.5px matching neither.
+const MOBILE = "@media (max-width: 1023px)";
+const DESKTOP = "@media not all and (max-width: 1023px)";
+
 const PROBE_FAILED_MESSAGE = "Tutor availability could not be confirmed. Refresh to try again.";
-
-interface CssRule {
-  selector: string;
-  body: string;
-}
-
-/** Every rule in a stylesheet, including the ones nested in at-rules. */
-function cssRules(css: string): CssRule[] {
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  return [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
-    selector: selector.trim(),
-    body,
-  }));
-}
-
-/** The contents of one at-rule, matched to its own closing brace so nothing after it is searched. */
-function atRuleBody(css: string, prelude: string): string {
-  const start = css.indexOf(prelude);
-  if (start === -1) throw new Error(`no ${prelude}`);
-  const open = css.indexOf("{", start);
-  let depth = 0;
-  for (let index = open; index < css.length; index++) {
-    if (css[index] === "{") depth++;
-    if (css[index] === "}" && --depth === 0) return css.slice(open + 1, index);
-  }
-  throw new Error(`${prelude} is not closed`);
-}
-
-/** The declarations of the first rule whose selector is exactly `selector`. */
-function ruleBody(css: string, selector: string): string {
-  const rule = cssRules(css).find((candidate) => candidate.selector === selector);
-  if (!rule) throw new Error(`no rule for ${selector}`);
-  return rule.body;
-}
-
-/** The declarations of every rule that styles `className`, alone or in a longer selector. */
-function ruleBodiesFor(css: string, className: string): string[] {
-  const mention = new RegExp(`\\.${className}(?![\\w-])`);
-  return cssRules(css)
-    .filter(({ selector }) => mention.test(selector))
-    .map(({ body }) => body);
-}
 
 /** Resolve `Npx`, a bare number, or `var(--token)` against tokens.css. */
 function resolveNumber(expression: string): number {
@@ -341,35 +305,29 @@ function resolveNumber(expression: string): number {
   return value;
 }
 
-function declared(rule: string, property: string): string {
-  const match = rule.match(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+);`));
-  if (!match) throw new Error(`no ${property} declaration in: ${rule}`);
-  return match[1].trim();
-}
-
 describe("FloatingTutorLauncher — the notice shows its full text", () => {
   it("lets the visible notice wrap instead of clipping it to an ellipsis", () => {
     // Every rule, so a media-scoped override cannot bring the clipping back.
-    const rules = ruleBodiesFor(LAUNCHER_CSS, "tutor-fab__reason");
+    const rules = cssRules(LAUNCHER_CSS).filter(({ selector }) => /\.tutor-fab__reason(?![\w-])/.test(selector));
     expect(rules.length).toBeGreaterThan(0);
-    for (const rule of rules) {
-      expect(rule).not.toMatch(/white-space:\s*nowrap/);
-      expect(rule).not.toMatch(/text-overflow:\s*ellipsis/);
+    for (const { declarations } of rules) {
+      expect(declarations["white-space"]).not.toBe("nowrap");
+      expect(declarations["text-overflow"]).toBeUndefined();
       // overflow:hidden existed only to make the ellipsis work; left on, it would
       // silently clip any line that cannot break.
-      expect(rule).not.toMatch(/overflow:\s*hidden/);
+      expect(declarations.overflow).toBeUndefined();
     }
   });
 
   it("keeps the 320px cap and the viewport cap that make it wrap rather than grow", () => {
-    const rule = ruleBody(LAUNCHER_CSS, ".tutor-fab__reason");
-    expect(declared(rule, "max-width")).toBe("min(320px, calc(100vw - (2 * var(--space-4))))");
+    const reason = declarationsOf(LAUNCHER_CSS, ".tutor-fab__reason");
+    expect(reason["max-width"]).toBe("min(320px, calc(100vw - (2 * var(--space-4))))");
   });
 
   it("keeps the screen-reader copy visually hidden, so wrapping the notice cannot show it twice", () => {
-    const rule = ruleBody(LAUNCHER_CSS, ".tutor-fab__reason-description");
-    expect(rule).toMatch(/clip:\s*rect\(0 0 0 0\)/);
-    expect(rule).toMatch(/white-space:\s*nowrap/);
+    const description = declarationsOf(LAUNCHER_CSS, ".tutor-fab__reason-description");
+    expect(description.clip).toBe("rect(0 0 0 0)");
+    expect(description["white-space"]).toBe("nowrap");
   });
 
   it("carries the full failed-probe message in the accessible description exactly once", async () => {
@@ -389,10 +347,8 @@ describe("FloatingTutorLauncher — the notice shows its full text", () => {
 
 describe("FloatingTutorLauncher — room under the notice on narrow screens", () => {
   it("reserves the shared fixed-layer space under page content below 1024px", () => {
-    const mobile = atRuleBody(APP_SHELL_CSS, "@media (max-width: 1023px)");
-    expect(ruleBody(mobile, ".app-shell__main")).toMatch(
-      /padding-bottom:\s*var\(--mobile-fixed-reserve\)/,
-    );
+    const main = declarationsOf(APP_SHELL_CSS, ".app-shell__main", MOBILE);
+    expect(main["padding-bottom"]).toBe("var(--mobile-fixed-reserve)");
     // The reserve is the mobile nav, the cluster floor, and the gap the
     // cluster sits above the nav — the same offset the cluster is placed at.
     const reserve = TOKENS_CSS.match(/--mobile-fixed-reserve:\s*calc\(([\s\S]*?)\);/)?.[1] ?? "";
@@ -409,34 +365,44 @@ describe("FloatingTutorLauncher — room under the notice on narrow screens", ()
      * tokens.css must cover that, or the last page content scrolls to sit
      * under the notice — the exact overlap this change must not introduce.
      */
-    const cluster = ruleBody(LAUNCHER_CSS, ".tutor-fab-cluster");
-    const pill = ruleBody(LAUNCHER_CSS, ".tutor-fab");
-    const reason = ruleBody(LAUNCHER_CSS, ".tutor-fab__reason");
+    const cluster = declarationsOf(LAUNCHER_CSS, ".tutor-fab-cluster");
+    const pill = declarationsOf(LAUNCHER_CSS, ".tutor-fab");
+    const reason = declarationsOf(LAUNCHER_CSS, ".tutor-fab__reason");
 
     const borders = 2 * 1; // 1px border, top and bottom
     const lineHeight =
-      resolveNumber(declared(reason, "font-size")) * resolveNumber(declared(reason, "line-height"));
+      resolveNumber(reason["font-size"]) * resolveNumber(reason["line-height"]);
     // `padding: <vertical> <horizontal>` — the first value is top and bottom.
-    const verticalPadding = 2 * resolveNumber(declared(reason, "padding").match(/^var\([^)]+\)|^\S+/)![0]);
+    const verticalPadding = 2 * resolveNumber(reason.padding.match(/^var\([^)]+\)|^\S+/)![0]);
     const twoLineNotice = 2 * lineHeight + verticalPadding + borders;
     const clusterHeight =
-      resolveNumber(declared(pill, "min-height")) + resolveNumber(declared(cluster, "gap")) + twoLineNotice;
+      resolveNumber(pill["min-height"]) + resolveNumber(cluster.gap) + twoLineNotice;
 
     expect(clusterHeight).toBe(106);
     expect(resolveNumber("var(--floating-cluster-min-height)")).toBeGreaterThanOrEqual(clusterHeight);
   });
 });
 
-describe("FloatingTutorLauncher — room under the notice on desktop", () => {
-  it("reserves space under page content at 1024px and up, only while the notice shows", () => {
-    const desktop = atRuleBody(APP_SHELL_CSS, "@media (min-width: 1024px)");
-    expect(ruleBody(desktop, ".app-shell:has(.tutor-fab__reason) .app-shell__main")).toMatch(
-      /padding-bottom:\s*var\(--desktop-notice-reserve\)/,
+describe("FloatingTutorLauncher — room under the button on desktop", () => {
+  const reserve = (name: string) => TOKENS_CSS.match(new RegExp(`${name}:\\s*calc\\(([\\s\\S]*?)\\);`))?.[1] ?? "";
+
+  it("always reserves space under page content for the button, whether or not the Tutor works", () => {
+    expect(declarationsOf(APP_SHELL_CSS, ".app-shell__main", DESKTOP)["padding-bottom"]).toBe(
+      "var(--desktop-tutor-reserve)",
     );
-    // The offset the cluster sits at on desktop, its floor, and a gap.
-    const reserve = TOKENS_CSS.match(/--desktop-notice-reserve:\s*calc\(([\s\S]*?)\);/)?.[1] ?? "";
-    expect(reserve).toContain("var(--space-5)");
-    expect(reserve).toContain("var(--floating-cluster-min-height)");
-    expect(reserve).toContain("var(--space-3)");
+    // The offset the cluster sits at on desktop, the button, and a gap.
+    expect(reserve("--desktop-tutor-reserve")).toMatch(
+      /^\s*var\(--space-5\) \+\s+var\(--floating-button-height\) \+\s+var\(--space-3\)\s*$/,
+    );
+    expect(declarationsOf(LAUNCHER_CSS, ".tutor-fab")["min-height"]).toBe("var(--floating-button-height)");
+    expect(declarationsOf(LAUNCHER_CSS, ".tutor-fab-cluster", DESKTOP).bottom).toBe("var(--space-5)");
+  });
+
+  it("reserves more while the notice shows", () => {
+    const main = declarationsOf(APP_SHELL_CSS, ".app-shell:has(.tutor-fab__reason) .app-shell__main", DESKTOP);
+    expect(main["padding-bottom"]).toBe("var(--desktop-notice-reserve)");
+    expect(reserve("--desktop-notice-reserve")).toMatch(
+      /^\s*var\(--space-5\) \+\s+var\(--floating-cluster-min-height\) \+\s+var\(--space-3\)\s*$/,
+    );
   });
 });
