@@ -85,7 +85,6 @@
 
 .lab-section h2 {
   font-size: var(--text-lg);
-  font-weight: 600;
   margin-bottom: var(--space-2);
 }
 
@@ -352,7 +351,6 @@
 
 .lab-scheme-card h4 {
   font-size: var(--text-sm);
-  font-weight: 600;
   margin-bottom: var(--space-1);
 }
 
@@ -554,7 +552,6 @@
 
 .lab-rail-card h4 {
   font-size: var(--text-base);
-  font-weight: 600;
   margin: 0;
 }
 

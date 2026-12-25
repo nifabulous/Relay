@@ -1,46 +1,60 @@
 /*
  * Relay Design Tokens — sourced from DESIGN.md
  *
- * Precision Workspace: bright, structured, restrained.
- * Blue (#3157D5) reserved for actions, selection, progress, emphasis.
- * Thin structural borders, no decorative shadows.
+ * The one palette for /app. The landing page is a separate bundle with its own
+ * copy, landing/client/styles/tokens.css; palette.test.ts keeps the two equal.
+ *
+ * Blurple (#533AFD) is reserved for actions, selection, progress, focus and the
+ * route. Hairlines carry the structure; there are no decorative shadows.
  */
 
 :root {
   /* ── Color ────────────────────────────────────────────── */
-  --color-action: #3157d5;
-  --color-action-hover: #2848b8;
-  --color-action-pressed: #1f3aa0;
-  --color-action-surface: #eef2fc;
-  --color-action-border: #c3d0f5;
-  --color-on-action: #ffffff;    /* white text on action-colored surfaces */
-  --color-on-danger: #ffffff;    /* white text on danger-colored surfaces */
-  --color-danger-hover: #8a2530; /* darkened danger for hover state */
+  /* The accent as text, links, focus and small fills. It lightens in dark. */
+  --color-action: #533afd;
+  --color-action-hover: #472cdd;
+  --color-action-pressed: #472cdd;
+  --color-action-surface: #f5f6fe;
+  --color-action-border: #d8deff;
+  --color-on-action: #ffffff;    /* text on an action or status fill */
+  --color-on-danger: #ffffff;
+  --color-danger-hover: #ce0045;
 
-  --color-ink-strong: #16233d;
-  --color-ink: #2d3a52;
-  --color-ink-muted: #586273;   /* darkened from DESIGN.md #68748a for WCAG AA on surface-3 */
+  /* The primary button. Its fill is the brand colour in every theme. */
+  --color-action-fill: #533afd;
+  --color-action-fill-hover: #472cdd;
+  --color-on-action-fill: #ffffff;
+  --shade-action-fill: inset 0 -6px 12px rgba(22, 6, 90, .28), 0 1px 2px rgba(22, 6, 90, .25);
+  /* The secondary button: a translucent step from whatever it sits on. */
+  --color-control: rgba(2, 23, 50, .05);
+  --color-control-hover: rgba(2, 23, 50, .09);
 
-  --color-canvas: #f6f8fc;
+  --color-ink-strong: #021732;
+  --color-ink: #4d5f76;
+  --color-ink-muted: #5f6f85;
+
+  --color-canvas: #f9fafc;
   --color-surface: #ffffff;
-  --color-surface-2: #f0f3f9;
-  --color-surface-3: #e6eaf2;
+  --color-surface-2: #f4f7fa;
+  --color-surface-3: #eef1f6;
 
-  --color-border: #dce2eb;
-  --color-border-strong: #c4cdd9;
-  --color-floating-border: #667085;
+  --color-border: #e5eaf1;
+  --color-border-strong: #d1d8e1;
+  /* Floating surfaces sit over content they do not control, so their boundary
+     clears 3:1 in every theme. One value does: neutral 500. */
+  --color-floating-border: #5f6f85;
 
-  --color-success: #0e5c44;     /* darkened from #16825d → 7.16:1 on success-bg (AAA) */
-  --color-success-bg: #e8f6ef;
-  --color-success-border: #a3d9c4;
+  --color-success: #0a7d52;
+  --color-success-bg: #f4f7fa;
+  --color-success-border: #d1d8e1;
 
-  --color-warning: #9a5a0c;     /* darkened from #c87b16 → 5.01:1 on warning-bg (AA) */
-  --color-warning-bg: #fdf4e6;
-  --color-warning-border: #f0d4a0;
+  --color-warning: #a35200;
+  --color-warning-bg: #f4f7fa;
+  --color-warning-border: #d1d8e1;
 
-  --color-danger: #9e2b34;      /* darkened from #c8424d → 6.45:1 on danger-bg (AA) */
-  --color-danger-bg: #fcecef;
-  --color-danger-border: #f0b8be;
+  --color-danger: #ce0045;
+  --color-danger-bg: #fff5f8;
+  --color-danger-border: #e8b8c8;
 
   /* ── Spacing (4px base) ──────────────────────────────── */
   --space-1: 4px;
@@ -54,12 +68,13 @@
 
   /* ── Radius ───────────────────────────────────────────── */
   --radius-control: 8px;
+  --radius-button: 10px;
   --radius-region: 12px;
   --radius-full: 999px;
 
   /* ── Typography ───────────────────────────────────────── */
-  --font-ui: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-ui: "Geist", "Geist Fallback", system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 
   --text-xs: 12px;
   --text-sm: 14px;
@@ -120,11 +135,11 @@
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   --background: var(--color-canvas);
-  --foreground: var(--color-ink);
+  --foreground: var(--color-ink-strong);
   --card: var(--color-surface);
-  --card-foreground: var(--color-ink);
+  --card-foreground: var(--color-ink-strong);
   --popover: var(--color-surface);
-  --popover-foreground: var(--color-ink);
+  --popover-foreground: var(--color-ink-strong);
   --primary: var(--color-action);
   --primary-foreground: var(--color-on-action);
   --secondary: var(--color-surface-2);
@@ -132,7 +147,7 @@
   --muted: var(--color-surface-2);
   --muted-foreground: var(--color-ink-muted);
   --accent: var(--color-action-surface);
-  --accent-foreground: var(--color-action);
+  --accent-foreground: var(--color-action-hover);
   --destructive: var(--color-danger);
   --destructive-foreground: var(--color-on-danger);
   --border: var(--color-border);
@@ -171,50 +186,47 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-action: #7b9bf0;
-    --color-action-hover: #94aef5;
-    --color-action-pressed: #a8bef8;
-    --color-action-surface: #1c2740;
-    --color-action-border: #3a4d7a;
-    --color-on-action: #0f1420;
-    --color-on-danger: #2c1418;
-    --color-danger-hover: #f59aa4;
+    --color-action: #95a0ff;
+    --color-action-hover: #bbc4ff;
+    --color-action-pressed: #bbc4ff;
+    --color-action-surface: rgba(83, 58, 253, .16);
+    --color-action-border: rgba(149, 160, 255, .32);
+    --color-on-action: #0a1322;
+    --color-on-danger: #0a1322;
+    --color-danger-hover: #ff6b8b;
 
-    --color-ink-strong: #e8ebf0;
-    --color-ink: #d2d8e2;
-    --color-ink-muted: #98a3b5;
+    --color-action-fill-hover: #6b52ff;
+    --shade-action-fill: inset 0 -6px 12px rgba(0, 0, 0, .28), 0 0 0 1px rgba(149, 160, 255, .22);
+    --color-control: rgba(255, 255, 255, .06);
+    --color-control-hover: rgba(255, 255, 255, .10);
 
-    /* Darkened from the measured #0f1420 so the canvas-to-surface elevation
-       step clears 1.15 (was 1.09 — imperceptible). Shadows are banned, so this
-       step is the only thing separating a card from the page. */
-    --color-canvas: #080b12;
-    --color-surface: #161d2b;
-    --color-surface-2: #1e2635;
-    --color-surface-3: #273040;
+    --color-ink-strong: #f3f6fa;
+    --color-ink: #b4bfce;
+    --color-ink-muted: #8a97ab;
 
-    /* REVIEWED, DO NOT "FIX": these borders sit below the 3:1 that WCAG asks
-       of meaningful non-text UI, and that is deliberate. They are STRUCTURAL
-       dividers, not the sole carrier of any state or meaning — status is always
-       text + icon + colour, never a border alone.
-       Measured against canvas: light ships 1.23 and 1.51; dark lands 1.72 and
-       2.48, so dark is already the heavier of the two. Raising dark alone to
-       clear 3:1 would make the two themes read as different products. If the
-       3:1 bar is ever adopted, BOTH palettes move together. */
-    --color-border: #2f3a4d;
-    --color-border-strong: #445266;
-    --color-floating-border: #6e82ad;
+    --color-canvas: #040a15;
+    --color-surface: #0a1322;
+    --color-surface-2: #0f1a2c;
+    --color-surface-3: #0b1526;
 
-    --color-success: #4ec99a;
-    --color-success-bg: #10261f;
-    --color-success-border: #2f6d55;
+    /* Hairlines separate panels here, as in light, so the surface step above the
+       canvas is small on purpose. They sit below the 3:1 WCAG asks of meaningful
+       non-text UI because they carry no state or meaning: status is always text,
+       icon and colour. */
+    --color-border: #172234;
+    --color-border-strong: #25334b;
 
-    --color-warning: #e0a54a;
-    --color-warning-bg: #2a1f0e;
-    --color-warning-border: #7a5a22;
+    --color-success: #43c98f;
+    --color-success-bg: #0f1a2c;
+    --color-success-border: #25334b;
 
-    --color-danger: #f0808c;
-    --color-danger-bg: #2c1418;
-    --color-danger-border: #7d3740;
+    --color-warning: #f0b44c;
+    --color-warning-bg: #0f1a2c;
+    --color-warning-border: #25334b;
+
+    --color-danger: #ff6b8b;
+    --color-danger-bg: rgba(255, 107, 139, .10);
+    --color-danger-border: rgba(255, 107, 139, .36);
   }
 }
 
@@ -223,93 +235,91 @@
  * what makes the toggle win over a light OS. Keep the two in lockstep.
  */
 :root[data-theme="dark"] {
-  --color-action: #7b9bf0;
-  --color-action-hover: #94aef5;
-  --color-action-pressed: #a8bef8;
-  --color-action-surface: #1c2740;
-  --color-action-border: #3a4d7a;
-  --color-on-action: #0f1420;
-  --color-on-danger: #2c1418;
-  --color-danger-hover: #f59aa4;
+  --color-action: #95a0ff;
+  --color-action-hover: #bbc4ff;
+  --color-action-pressed: #bbc4ff;
+  --color-action-surface: rgba(83, 58, 253, .16);
+  --color-action-border: rgba(149, 160, 255, .32);
+  --color-on-action: #0a1322;
+  --color-on-danger: #0a1322;
+  --color-danger-hover: #ff6b8b;
 
-  --color-ink-strong: #e8ebf0;
-  --color-ink: #d2d8e2;
-  --color-ink-muted: #98a3b5;
+  --color-action-fill-hover: #6b52ff;
+  --shade-action-fill: inset 0 -6px 12px rgba(0, 0, 0, .28), 0 0 0 1px rgba(149, 160, 255, .22);
+  --color-control: rgba(255, 255, 255, .06);
+  --color-control-hover: rgba(255, 255, 255, .10);
 
-  /* Darkened from the measured #0f1420 — see the media block above. */
-  --color-canvas: #080b12;
-  --color-surface: #161d2b;
-  --color-surface-2: #1e2635;
-  --color-surface-3: #273040;
+  --color-ink-strong: #f3f6fa;
+  --color-ink: #b4bfce;
+  --color-ink-muted: #8a97ab;
 
-  /* Sub-3:1 is reviewed and intentional — see the media block above. */
-  --color-border: #2f3a4d;
-  --color-border-strong: #445266;
-  --color-floating-border: #6e82ad;
+  --color-canvas: #040a15;
+  --color-surface: #0a1322;
+  --color-surface-2: #0f1a2c;
+  --color-surface-3: #0b1526;
 
-  --color-success: #4ec99a;
-  --color-success-bg: #10261f;
-  --color-success-border: #2f6d55;
+  --color-border: #172234;
+  --color-border-strong: #25334b;
 
-  --color-warning: #e0a54a;
-  --color-warning-bg: #2a1f0e;
-  --color-warning-border: #7a5a22;
+  --color-success: #43c98f;
+  --color-success-bg: #0f1a2c;
+  --color-success-border: #25334b;
 
-  --color-danger: #f0808c;
-  --color-danger-bg: #2c1418;
-  --color-danger-border: #7d3740;
+  --color-warning: #f0b44c;
+  --color-warning-bg: #0f1a2c;
+  --color-warning-border: #25334b;
+
+  --color-danger: #ff6b8b;
+  --color-danger-bg: rgba(255, 107, 139, .10);
+  --color-danger-border: rgba(255, 107, 139, .36);
 }
 
 /*
  * Explicit black choice — the OLED variant.
  *
- * Neutral surfaces on a true-black canvas: the dark palette above is
- * blue-tinted; this one is deliberately not. Accents (action, success,
- * warning, danger and their -bg/-border companions) match the dark palette
- * exactly so semantic colours keep their measured contrast pairs; only the
- * neutrals (ink, surfaces, borders) move. Like dark, it redefines only the
- * tokens that change and never follows the OS — no OS offers it.
- *
- * The canvas-to-surface elevation step is re-measured for this palette:
- * #000 → #18181b lands at 1.18, above the 1.15 legibility floor the dark
- * palette is held to (contrast.test.ts asserts the same floor here).
+ * Neutral surfaces on a true-black canvas. Accents and status colours match the
+ * dark palette exactly; only the neutrals (ink, surfaces, hairlines) move. No OS
+ * offers black, so it is never followed, and the block repeats every dark value
+ * it uses: under a light OS the dark media block above does not apply.
  */
 :root[data-theme="black"] {
-  --color-action: #7b9bf0;
-  --color-action-hover: #94aef5;
-  --color-action-pressed: #a8bef8;
-  --color-action-surface: #1d1d22;
-  --color-action-border: #3d4052;
-  --color-on-action: #0f1420;
-  --color-on-danger: #2c1418;
-  --color-danger-hover: #f59aa4;
+  --color-action: #95a0ff;
+  --color-action-hover: #bbc4ff;
+  --color-action-pressed: #bbc4ff;
+  --color-action-surface: rgba(83, 58, 253, .16);
+  --color-action-border: rgba(149, 160, 255, .32);
+  --color-on-action: #0b0b0f;
+  --color-on-danger: #0b0b0f;
+  --color-danger-hover: #ff6b8b;
 
-  --color-ink-strong: #f3f4f6;
-  --color-ink: #d4d5d9;
-  --color-ink-muted: #a1a1aa;
+  --color-action-fill-hover: #6b52ff;
+  --shade-action-fill: inset 0 -6px 12px rgba(0, 0, 0, .28), 0 0 0 1px rgba(149, 160, 255, .22);
+  --color-control: rgba(255, 255, 255, .06);
+  --color-control-hover: rgba(255, 255, 255, .10);
+
+  --color-ink-strong: #f5f5f7;
+  --color-ink: #b5b7c0;
+  --color-ink-muted: #8e909b;
 
   --color-canvas: #000000;
-  --color-surface: #18181b;
-  --color-surface-2: #212124;
-  --color-surface-3: #2a2a2e;
+  --color-surface: #0b0b0f;
+  --color-surface-2: #121217;
+  --color-surface-3: #0a0a0e;
 
-  /* Structural dividers, same reviewed sub-3:1 posture as the dark palette —
-     status is always text + icon + colour, never a border alone. */
-  --color-border: #303036;
-  --color-border-strong: #46464e;
-  --color-floating-border: #75757d;
+  --color-border: #1c1c22;
+  --color-border-strong: #2a2a31;
 
-  --color-success: #4ec99a;
-  --color-success-bg: #10261f;
-  --color-success-border: #2f6d55;
+  --color-success: #43c98f;
+  --color-success-bg: #121217;
+  --color-success-border: #2a2a31;
 
-  --color-warning: #e0a54a;
-  --color-warning-bg: #2a1f0e;
-  --color-warning-border: #7a5a22;
+  --color-warning: #f0b44c;
+  --color-warning-bg: #121217;
+  --color-warning-border: #2a2a31;
 
-  --color-danger: #f0808c;
-  --color-danger-bg: #2c1418;
-  --color-danger-border: #7d3740;
+  --color-danger: #ff6b8b;
+  --color-danger-bg: rgba(255, 107, 139, .10);
+  --color-danger-border: rgba(255, 107, 139, .36);
 }
 
 @media (prefers-reduced-motion: reduce) {

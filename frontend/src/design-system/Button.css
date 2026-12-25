@@ -5,7 +5,7 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-button);
   font-family: var(--font-ui);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -17,34 +17,29 @@
     background var(--duration-fast) var(--ease);
 }
 
-/* Primary — blue action */
+/* Primary — the brand fill, with one inset shade for press affordance */
 .relay-btn--primary {
-  background: var(--color-action);
-  border-color: var(--color-action);
-  color: var(--color-on-action);
+  background: var(--color-action-fill);
+  border-color: var(--color-action-fill);
+  color: var(--color-on-action-fill);
+  box-shadow: var(--shade-action-fill);
 }
 
-.relay-btn--primary:hover {
-  background: var(--color-action-hover);
-  border-color: var(--color-action-hover);
-}
-
+.relay-btn--primary:hover,
 .relay-btn--primary:active {
-  background: var(--color-action-pressed);
-  border-color: var(--color-action-pressed);
+  background: var(--color-action-fill-hover);
+  border-color: var(--color-action-fill-hover);
 }
 
-/* Secondary — surface with border; hover steps to the accent tint, matching
-   the Coss button's secondary treatment so both generations read as one. */
+/* Secondary — a translucent step from its backdrop, with a strong boundary */
 .relay-btn--secondary {
-  background: var(--color-surface-2);
-  border-color: var(--color-border);
+  background: var(--color-control);
+  border-color: var(--color-border-strong);
   color: var(--color-ink-strong);
 }
 
 .relay-btn--secondary:hover {
-  background: var(--color-action-surface);
-  border-color: var(--color-border-strong);
+  background: var(--color-control-hover);
 }
 
 /* Danger */

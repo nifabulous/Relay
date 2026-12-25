@@ -5,12 +5,7 @@
  * no emoji as interface icons, no colored card edges.
  */
 
-/*
- * Typography: Instrument Sans (UI) + IBM Plex Mono (identifiers/code).
- * Self-hosted subsets are the production path. During development we load
- * from Google Fonts so the dev experience is immediate without font files.
- * Production build should place subset WOFF2 files in src/assets/fonts/.
- */
+/* Typography: Geist (UI) + Geist Mono (identifiers and code), loaded in index.html. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme) reference;
 @import "./tokens.css";
@@ -46,15 +41,15 @@ body {
               color var(--duration-fast) var(--ease);
 }
 
-/* Headings — hierarchy through weight + size, not color */
+/* Headings — hierarchy through size, not weight or color. One weight: 500. */
 h1, h2, h3, h4, h5, h6 {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-ink-strong);
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
 }
 
-h1 { font-size: var(--text-3xl); font-weight: 700; letter-spacing: var(--tracking-tighter); }
+h1 { font-size: var(--text-3xl); letter-spacing: var(--tracking-tighter); }
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
 h4 { font-size: var(--text-lg); }

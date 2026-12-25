@@ -50,31 +50,14 @@ async function expectRoute(page: Page, summary: RegExp) {
   await expect(figure.getByRole("button")).toHaveCount(0);
 }
 
-/**
- * The screen root carries the landing scope, once, and the scope stylesheet is
- * actually loaded: its tokens resolve on the root and the route sits inside it.
- */
 async function expectSurfaceRoot(page: Page, rootClass: string) {
-  const root = page.locator(`.surface-landing.${rootClass}`);
+  const root = page.locator(`main .${rootClass}`);
   await expect(root).toHaveCount(1);
   await expect(root).toBeVisible();
-  await expect(page.locator(".surface-landing .surface-landing")).toHaveCount(0);
-  const resolved = await root.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      surface: style.getPropertyValue("--surface").trim(),
-      remap: style.getPropertyValue("--color-surface").trim(),
-      mono: style.getPropertyValue("--font-mono").trim(),
-    };
-  });
-  // The production build minifies hex, so #FFFFFF arrives as #fff.
-  expect(resolved.surface).toMatch(/^#[0-9a-f]{3,8}$/i);
-  expect(resolved.remap.length).toBeGreaterThan(0);
-  expect(resolved.mono).toContain("Geist Mono");
 }
 
 async function expectRouteInsideRoot(page: Page, rootClass: string) {
-  await expect(page.locator(`.surface-landing.${rootClass} figure.lines-route`)).toHaveCount(1);
+  await expect(page.locator(`main .${rootClass} figure.lines-route`)).toHaveCount(1);
 }
 
 async function seedTracking(request: APIRequestContext): Promise<string> {

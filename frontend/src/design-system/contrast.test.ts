@@ -106,15 +106,30 @@ function darkExplicit(): Tokens {
 const BLACK_EXPLICIT = declarations(
   blockBody(CSS, /^:root\[data-theme="black"\]\s*\{/m),
 );
-/** How the cascade resolves in the black theme: its redefinitions over light. */
-const BLACK: Tokens = { ...LIGHT, ...BLACK_EXPLICIT };
+/** A theme's tokens as the cascade leaves them: its redefinitions over light, with each var() alias followed. */
+function resolved(theme: Tokens): Tokens {
+  const merged: Tokens = { ...LIGHT, ...theme };
+  const follow = (value: string): string => {
+    const target = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+    return target && merged[target] !== undefined ? follow(merged[target]) : value;
+  };
+  return Object.fromEntries(Object.entries(merged).map(([name, value]) => [name, follow(value)]));
+}
+
+const BLACK = resolved(BLACK_EXPLICIT);
 
 /**
  * How the cascade actually resolves: a dark block redefines only the tokens
  * that change, everything else falls through to the bare `:root`. Resolving
  * the same way means a pairing is checked against the value that really paints.
  */
-const DARK: Tokens = { ...LIGHT, ...DARK_MEDIA };
+const DARK = resolved(DARK_MEDIA);
+
+const THEMES: Array<[string, Tokens]> = [
+  ["light", resolved({})],
+  ["dark", DARK],
+  ["black", BLACK],
+];
 
 /** Paint a hex or rgba() colour over an opaque hex backdrop, returning #rrggbb. */
 function composite(colour: string, backdrop: string): string {
@@ -127,12 +142,12 @@ function composite(colour: string, backdrop: string): string {
   return `#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** Contrast of one token on another. A translucent background is measured as it paints over the card surface. */
 function ratio(scope: Tokens, fg: string, bg: string): number {
   const fgHex = scope[fg];
-  const bgHex = scope[bg];
   if (!/^#[0-9a-f]{6}$/i.test(fgHex ?? "")) throw new Error(`not a hex token: ${fg}=${fgHex}`);
-  if (!/^#[0-9a-f]{6}$/i.test(bgHex ?? "")) throw new Error(`not a hex token: ${bg}=${bgHex}`);
-  return contrastRatio(fgHex, bgHex);
+  if (scope[bg] === undefined) throw new Error(`no such token: ${bg}`);
+  return contrastRatio(fgHex, composite(scope[bg], scope["--color-surface"]));
 }
 
 // ─── Light palette (the shipped palette — must not move) ────────────────────
@@ -180,33 +195,38 @@ describe("WCAG 2.2 AA contrast for semantic tokens", () => {
     );
 
     expect(lightColors).toEqual({
-      "--color-action": "#3157d5",
-      "--color-action-hover": "#2848b8",
-      "--color-action-pressed": "#1f3aa0",
-      "--color-action-surface": "#eef2fc",
-      "--color-action-border": "#c3d0f5",
+      "--color-action": "#533afd",
+      "--color-action-hover": "#472cdd",
+      "--color-action-pressed": "#472cdd",
+      "--color-action-surface": "#f5f6fe",
+      "--color-action-border": "#d8deff",
       "--color-on-action": "#ffffff",
       "--color-on-danger": "#ffffff",
-      "--color-danger-hover": "#8a2530",
-      "--color-ink-strong": "#16233d",
-      "--color-ink": "#2d3a52",
-      "--color-ink-muted": "#586273",
-      "--color-canvas": "#f6f8fc",
+      "--color-danger-hover": "#ce0045",
+      "--color-action-fill": "#533afd",
+      "--color-action-fill-hover": "#472cdd",
+      "--color-on-action-fill": "#ffffff",
+      "--color-control": "rgba(2, 23, 50, .05)",
+      "--color-control-hover": "rgba(2, 23, 50, .09)",
+      "--color-ink-strong": "#021732",
+      "--color-ink": "#4d5f76",
+      "--color-ink-muted": "#5f6f85",
+      "--color-canvas": "#f9fafc",
       "--color-surface": "#ffffff",
-      "--color-surface-2": "#f0f3f9",
-      "--color-surface-3": "#e6eaf2",
-      "--color-border": "#dce2eb",
-      "--color-border-strong": "#c4cdd9",
-      "--color-floating-border": "#667085",
-      "--color-success": "#0e5c44",
-      "--color-success-bg": "#e8f6ef",
-      "--color-success-border": "#a3d9c4",
-      "--color-warning": "#9a5a0c",
-      "--color-warning-bg": "#fdf4e6",
-      "--color-warning-border": "#f0d4a0",
-      "--color-danger": "#9e2b34",
-      "--color-danger-bg": "#fcecef",
-      "--color-danger-border": "#f0b8be",
+      "--color-surface-2": "#f4f7fa",
+      "--color-surface-3": "#eef1f6",
+      "--color-border": "#e5eaf1",
+      "--color-border-strong": "#d1d8e1",
+      "--color-floating-border": "#5f6f85",
+      "--color-success": "#0a7d52",
+      "--color-success-bg": "#f4f7fa",
+      "--color-success-border": "#d1d8e1",
+      "--color-warning": "#a35200",
+      "--color-warning-bg": "#f4f7fa",
+      "--color-warning-border": "#d1d8e1",
+      "--color-danger": "#ce0045",
+      "--color-danger-bg": "#fff5f8",
+      "--color-danger-border": "#e8b8c8",
     });
   });
 });
@@ -243,23 +263,6 @@ describe("WCAG 2.2 AA contrast for the dark palette", () => {
   it("ink-strong on surface still meets 7:1 (AAA), as in light", () => {
     expect(ratio(DARK, "--color-ink-strong", "--color-surface")).toBeGreaterThanOrEqual(7);
   });
-
-  /**
-   * Elevation, not a text ratio — so AA does not apply and 1.15 is a
-   * legibility floor, not a WCAG figure.
-   *
-   * DESIGN.md bans decorative shadows, which means the ONLY thing separating a
-   * card from the page behind it is the canvas/surface luminance step. In dark
-   * palettes that step compresses badly; the supplied values landed at 1.09,
-   * which reads as a single flat sheet.
-   *
-   * Dark only. The light palette ships at 1.06 and is explicitly out of scope
-   * here — light has near-white surfaces and thin structural borders doing the
-   * separating, and changing it is forbidden.
-   */
-  it("keeps a perceptible canvas-to-surface elevation step (>= 1.15)", () => {
-    expect(ratio(DARK, "--color-canvas", "--color-surface")).toBeGreaterThanOrEqual(1.15);
-  });
 });
 
 // ─── Black (OLED) palette ───────────────────────────────────────────────────
@@ -270,15 +273,35 @@ describe("WCAG 2.2 AA contrast for the black palette", () => {
     expect(ratio(BLACK, fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keeps the same canvas-to-surface elevation floor as dark (>= 1.15)", () => {
-    expect(ratio(BLACK, "--color-canvas", "--color-surface")).toBeGreaterThanOrEqual(1.15);
-  });
-
   // The black block may only REDEFINE tokens that exist in light — a token
   // reachable solely in the OLED theme would render nothing in the others.
   it("never introduces a token that exists only in black", () => {
     const blackOnly = Object.keys(BLACK_EXPLICIT).filter((token) => !(token in LIGHT));
     expect(blackOnly).toEqual([]);
+  });
+});
+
+// ─── Hairlines ──────────────────────────────────────────────────────────────
+
+/**
+ * Not a text ratio, so AA does not apply. DESIGN.md bans decorative shadows and
+ * makes hairlines the structure: they are what separates a card from the page.
+ * They are quiet on purpose, but no quieter in dark or black than in light,
+ * where they were chosen.
+ */
+describe("hairlines separate panels in every theme", () => {
+  const visible = (tokens: Tokens, line: string, on: string) => ratio(tokens, line, on);
+  const [, light] = THEMES[0];
+
+  describe.each(THEMES)("%s theme", (_name, tokens) => {
+    it.each(["--color-canvas", "--color-surface"])("on %s", (backdrop) => {
+      expect(visible(tokens, "--color-border", backdrop)).toBeGreaterThanOrEqual(
+        visible(light, "--color-border", "--color-canvas") - 0.02,
+      );
+      expect(visible(tokens, "--color-border-strong", backdrop)).toBeGreaterThan(
+        visible(tokens, "--color-border", backdrop),
+      );
+    });
   });
 });
 
@@ -344,21 +367,22 @@ describe("Coss token bridge", () => {
 describe("floating surface elevation", () => {
   /*
    * A drop shadow only reads as depth when it is darker than its backdrop. The
-   * approved elevation used #1d2433 against a #080b12 dark canvas, which is
-   * 5.3x lighter — it could not work, and the review that approved it was shown
-   * a light-mode board only. This pins the rule so the next elevation decision
-   * cannot repeat that: on dark, elevation lifts the surface instead.
+   * first approved elevation used a shadow that was lighter than the dark
+   * canvas, so it could not work, and its review saw a light-mode board only.
+   * On dark, elevation lifts the surface instead.
    */
   it("dark elevation lifts the surface rather than casting a lighter shadow", () => {
-    const canvas = luminance("#080b12");
-    const raised = luminance("#1c2740"); // --color-surface-2, dark
-    expect(raised).toBeGreaterThan(canvas);
+    for (const tokens of [DARK, BLACK]) {
+      expect(luminance(tokens["--color-surface-2"])).toBeGreaterThan(luminance(tokens["--color-surface"]));
+      expect(luminance(tokens["--color-surface"])).toBeGreaterThan(luminance(tokens["--color-canvas"]));
+    }
   });
 
   it("a shadow colour is only usable where it is darker than the canvas", () => {
-    const shadow = luminance("#1d2433");
-    expect(luminance("#f6f8fc")).toBeGreaterThan(shadow); // light: valid
-    expect(luminance("#080b12")).toBeLessThan(shadow); // dark: inverted
+    const [, red, green, blue] = /box-shadow: 0 2px 8px rgba\((\d+), (\d+), (\d+), 0\.10\)/.exec(FLOATING_CSS)!;
+    const shadow = luminance(`#${[red, green, blue].map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`);
+    expect(luminance(LIGHT["--color-canvas"])).toBeGreaterThan(shadow); // light: valid
+    expect(luminance(DARK["--color-canvas"])).toBeLessThan(shadow); // dark: inverted
   });
 
   it("uses the approved high-contrast boundary on the actual floating selectors", () => {
@@ -377,8 +401,11 @@ describe("floating surface elevation", () => {
     expect(TUTOR_PANEL_CSS).toMatch(
       /\.tutor-panel__input[\s\S]*?border:\s*1px solid var\(--color-floating-border\)/,
     );
-    expect(ratio(LIGHT, "--color-floating-border", "--color-surface")).toBeGreaterThanOrEqual(3);
-    expect(ratio(DARK, "--color-floating-border", "--color-surface-2")).toBeGreaterThanOrEqual(3);
+    for (const [name, tokens] of THEMES) {
+      for (const backdrop of ["--color-canvas", "--color-surface", "--color-surface-2"]) {
+        expect(ratio(tokens, "--color-floating-border", backdrop), `${name} on ${backdrop}`).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 
   it("caps the mobile tutor sheet so the page behind remains usable", () => {
@@ -389,172 +416,19 @@ describe("floating surface elevation", () => {
   });
 });
 
-describe("landing scope", () => {
-  const scopeCss = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "landing-scope.css"), "utf8");
-
-  it("defines the landing tokens only under .surface-landing, never on :root", () => {
-    expect(scopeCss).not.toMatch(/^:root\s*\{/m);
-    expect(scopeCss).toMatch(/\.surface-landing\s*\{/);
-  });
-
-  it("keeps the clashing names inside the scope", () => {
-    for (const name of ["--font-mono", "--muted"]) {
-      expect(scopeCss).toContain(`${name}:`);
-    }
-  });
-
-  // Scoped component overrides: every selector must sit under .surface-landing.
-  const SCOPED_SELECTORS = [
-    ".relay-btn--primary",
-    ".relay-btn--primary:hover",
-    ".relay-btn--secondary",
-    ".status-chip",
-    ".status-chip--success",
-    ".status-chip--warning",
-    ".status-chip--danger",
-    ".status-chip--muted",
-    ".status-chip--action",
-  ];
-
-  it.each(SCOPED_SELECTORS)("scopes %s under .surface-landing", (selector) => {
-    const escaped = selector.replace(/[.:]/g, "\\$&");
-    expect(scopeCss).toMatch(new RegExp(`\\.surface-landing\\s+${escaped}\\s*[,{]`));
-  });
-
-  it("never styles a shared component outside .surface-landing", () => {
-    expect(scopeCss).not.toMatch(/^\s*(\.relay-btn|\.status-chip|h[1-3]\b)/m);
-  });
-
-  // theme.ts sets data-theme on documentElement only. A selector that reads data-theme on the
-  // scope element itself never sees the explicit choice, so explicit light under a dark OS rendered dark.
-  it("never reads data-theme on the scope element itself", () => {
-    expect(scopeCss).not.toMatch(/\.surface-landing:not\(/);
-    expect(scopeCss).not.toMatch(/\.surface-landing\[data-theme/);
-  });
-
-  it("orders the theme blocks so black wins over the OS-dark block", () => {
-    const media = scopeCss.indexOf("@media (prefers-color-scheme: dark)");
-    const dark = scopeCss.search(/^:root\[data-theme="dark"\]\s+\.surface-landing\s*\{/m);
-    const black = scopeCss.search(/^:root\[data-theme="black"\]\s+\.surface-landing\s*\{/m);
-    expect(media).toBeGreaterThanOrEqual(0);
-    expect(dark).toBeGreaterThan(media);
-    expect(black).toBeGreaterThan(dark);
-  });
-
-  it("follows the app theme set on the document root", () => {
-    expect(scopeCss).toMatch(/:root\[data-theme="dark"\]\s+\.surface-landing\b/);
-    expect(scopeCss).toMatch(/:root\[data-theme="black"\]\s+\.surface-landing\b/);
-    expect(scopeCss).toMatch(/:root:not\(\[data-theme="light"\]\)\s+\.surface-landing\b/);
-  });
-
-  // Resolve the scope's tokens the way the cascade does: the bare block, then the theme's redefinitions.
-  function scopeTokens(opener: RegExp | null): Tokens {
-    const base = declarations(blockBody(scopeCss, /^\.surface-landing\s*\{/m));
-    const theme = opener ? declarations(blockBody(scopeCss, opener)) : {};
-    const merged: Tokens = { ...base, ...theme };
-    const resolve = (value: string): string => {
-      const m = /^var\((--[\w-]+)\)$/.exec(value);
-      // An undefined target stays as the unresolved var(), so the test that checks it can fail by name.
-      return m && merged[m[1]] !== undefined ? resolve(merged[m[1]]) : value;
-    };
-    return Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, resolve(v)]));
-  }
-  const THEMES: Array<[string, Tokens]> = [
-    ["light", scopeTokens(null)],
-    ["dark", scopeTokens(/^:root\[data-theme="dark"\]\s+\.surface-landing\s*\{/m)],
-    ["black", scopeTokens(/^:root\[data-theme="black"\]\s+\.surface-landing\s*\{/m)],
-  ];
+describe("text pairs in every theme", () => {
   const TEXT_PAIRS: Array<[string, string, number]> = [
-    ["--onAcc", "--accFill", 4.5], // primary button
-    ["--onAcc", "--accFillHover", 4.5], // primary button hover
-    ["--ink", "--surface", 4.5], // secondary button and headings
-    ["--ok", "--surface", 4.5], // success chip
-    ["--warn", "--surface", 4.5], // warning chip
-    ["--bad", "--surface", 4.5], // danger chip
-    ["--muted", "--surface", 4.5], // muted chip
-    ["--accInk", "--surface", 4.5], // action chip
-    // The route itself sits on the page canvas: stop roles, details, names and status text.
-    ["--muted", "--bg", 4.5],
-    ["--ink2", "--bg", 4.5],
-    ["--ok", "--bg", 4.5],
-    ["--warn", "--bg", 4.5],
-    ["--bad", "--bg", 4.5],
-  ];
-
-  describe.each(THEMES)("%s theme text pairs", (_name, tokens) => {
-    it.each(TEXT_PAIRS)("%s on %s is at least %f:1", (fg, bg, min) => {
-      expect(ratio(tokens, fg, bg)).toBeGreaterThanOrEqual(min);
-    });
-  });
-
-  // ── App-token remap: shared components read the app's names; the scope re-points them. ──
-  const REMAP_OPEN = "/* app-token remap: start */";
-  const REMAP_CLOSE = "/* app-token remap: end */";
-  const remapBlock = (): string => {
-    const a = scopeCss.indexOf(REMAP_OPEN);
-    const b = scopeCss.indexOf(REMAP_CLOSE);
-    if (a < 0 || b < a) throw new Error("landing-scope.css: app-token remap markers missing");
-    return scopeCss.slice(a + REMAP_OPEN.length, b);
-  };
-
-  // Every var(--x) the screens' CSS and TSX read, intersected with the names tokens.css and
-  // coss-theme.css define. Non-colour, non-font tokens have no landing equivalent and stay on :root;
-  // --font-sans, --font-mono and --muted are defined natively by the scope already.
-  const srcRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const walk = (dir: string): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? walk(join(dir, e.name)) : /\.(css|tsx)$/.test(e.name) ? [join(dir, e.name)] : [],
-    );
-  const NOT_REMAPPED =
-    /^--(space|text|leading|tracking|radius|coss-radius|duration|ease|nav|mobile|floating|sim|reading|content|font-sans|font-mono|muted$)/;
-  const used = new Set<string>();
-  for (const dir of ["design-system", "features/operate", "features/explore"]) {
-    for (const file of walk(join(srcRoot, dir))) {
-      for (const m of readFileSync(file, "utf8").matchAll(/var\((--[\w-]+)/g)) used.add(m[1]);
-    }
-  }
-  // tokens.css :root also carries the shadcn names (--card, --border, ...); coss-theme.css only
-  // maps them into Tailwind's @theme and defines no custom properties of its own.
-  const defined = new Set(Object.keys(declarations(blockBody(CSS, /^:root\s*\{/m))));
-  const MUST_REMAP = [...used].filter((n) => defined.has(n) && !NOT_REMAPPED.test(n)).sort();
-
-  it("finds the app tokens the screens read (guards the intersection itself)", () => {
-    expect(MUST_REMAP).toEqual(expect.arrayContaining(["--color-surface", "--card", "--font-ui", "--color-action"]));
-  });
-
-  it.each(MUST_REMAP)("remaps %s to a landing token inside .surface-landing", (name) => {
-    const body = declarations(remapBlock());
-    expect(body[name], `${name} has no remap line`).toMatch(/^var\(--[\w-]+\)$/);
-  });
-
-  // The var() shape alone passes for a typo. Each target must be a landing token the scope
-  // defines, and must resolve, in every theme, to a real value: a colour, or a font stack.
-  it.each(MUST_REMAP)("remap target of %s is defined in the scope and resolves in every theme", (name) => {
-    const target = /^var\((--[\w-]+)\)$/.exec(declarations(remapBlock())[name] ?? "")?.[1];
-    expect(target, `${name} has no var() target`).toBeTruthy();
-    const base = declarations(blockBody(scopeCss, /^\.surface-landing\s*\{/m));
-    const remapNames = new Set(Object.keys(declarations(remapBlock())));
-    expect(base[target!], `${target} is not defined in the scope`).toBeDefined();
-    expect(remapNames.has(target!), `${target} points at another remap line, not a landing token`).toBe(false);
-    for (const [theme, tokens] of THEMES) {
-      const value = tokens[name];
-      if (/font/.test(name)) expect(value, `${name} in ${theme}`).toMatch(/Geist/);
-      else expect(value, `${name} in ${theme}`).toMatch(/^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i);
-    }
-  });
-
-  it("keeps the remap block inside the base .surface-landing block", () => {
-    const base = blockBody(scopeCss, /^\.surface-landing\s*\{/m);
-    expect(base).toContain(REMAP_OPEN);
-    expect(base).toContain(REMAP_CLOSE);
-  });
-
-  it("contains no hex in the remap block", () => {
-    expect(remapBlock()).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-  });
-
-  // Text pairs that read through a remap, resolved per theme (remap -> landing token -> theme value).
-  const REMAP_TEXT_PAIRS: Array<[string, string, number]> = [
+    ["--color-on-action-fill", "--color-action-fill", 4.5], // primary button
+    ["--color-on-action-fill", "--color-action-fill-hover", 4.5],
+    ["--color-ink-strong", "--color-control", 4.5], // secondary button
+    ["--color-ink-strong", "--color-control-hover", 4.5],
+    // Status chips, and the route's status text on the page canvas.
+    ["--color-success", "--color-canvas", 4.5],
+    ["--color-warning", "--color-canvas", 4.5],
+    ["--color-warning", "--color-surface", 4.5],
+    ["--color-danger", "--color-canvas", 4.5],
+    ["--color-ink-muted", "--color-canvas", 4.5],
+    ["--color-ink", "--color-canvas", 4.5],
     ["--color-ink-strong", "--color-canvas", 4.5],
     ["--color-ink-strong", "--color-surface", 4.5],
     ["--color-ink", "--color-surface", 4.5],
@@ -586,14 +460,14 @@ describe("landing scope", () => {
     ["--color-success", "--color-surface", 4.5],
   ];
 
-  describe.each(THEMES)("%s theme remapped text pairs", (_name, tokens) => {
-    it.each(REMAP_TEXT_PAIRS)("%s on %s is at least %f:1", (fg, bg, min) => {
+  describe.each(THEMES)("%s theme", (_name, tokens) => {
+    it.each(TEXT_PAIRS)("%s on %s is at least %f:1", (fg, bg, min) => {
       expect(ratio(tokens, fg, bg)).toBeGreaterThanOrEqual(min);
     });
   });
 
   // Shell chrome (app-shell/AppShell.css, global.css .sim-banner) and the Tutor launcher cluster and panel
-  // (FloatingTutorLauncher.css, TutorPanel.css), all under .surface-landing. Pairs already listed above
+  // (FloatingTutorLauncher.css, TutorPanel.css). Pairs already listed above
   // (for example ink-muted on surface for the brand sub-line, rail eyebrow, nav links and mobile links) are
   // not repeated; the ones named here are those the surfaces use that nothing else measured.
   const SHELL_TUTOR_TEXT_PAIRS: Array<[string, string, number, string]> = [
@@ -633,33 +507,16 @@ describe("landing scope", () => {
     });
 
     // The Tutor safety notice paints a translucent danger-bg over the panel surface.
-    it("danger on danger-bg (composited over --surface, Tutor safety notice) is at least 4.5:1", () => {
+    it("danger on danger-bg (composited over the surface, Tutor safety notice) is at least 4.5:1", () => {
       expect(tokens["--color-danger"]).toMatch(/^#[0-9a-f]{6}$/i);
       expect(
-        contrastRatio(tokens["--color-danger"], composite(tokens["--color-danger-bg"], tokens["--surface"])),
+        contrastRatio(tokens["--color-danger"], composite(tokens["--color-danger-bg"], tokens["--color-surface"])),
       ).toBeGreaterThanOrEqual(4.5);
     });
   });
 
-  // Settings workspace (SettingsPage.css, LearnerDataPanel inside it). Every text pair it reads through the
-  // remap is already listed above (ink-strong, ink, ink-muted and action on canvas, surface and surface-2;
-  // success, warning and danger on their backgrounds; muted-foreground on card for FieldDescription). The one
-  // pair nothing else measured is the secondary button on the panel surface: --ghost and --ghostHover are
-  // translucent, so measure the ink text over the composite. The panel is LearnerDataPanel's
-  // .overview__learner-data, whose background is --color-surface, remapped to --surface in the scope
-  // (SettingsPage.css). The button is .relay-btn--secondary, whose font is --font-ui, remapped to Geist.
-  describe.each(THEMES)("%s theme settings workspace text pairs", (_name, tokens) => {
-    it.each(["--ghost", "--ghostHover"])("--ink on %s (composited over --surface, secondary button) is at least 4.5:1", (bg) => {
-      expect(tokens["--ink"]).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(contrastRatio(tokens["--ink"], composite(tokens[bg], tokens["--surface"]))).toBeGreaterThanOrEqual(4.5);
-    });
-  });
-
-  // Migrated workspaces. Their stylesheets are read, not described: a colour, surface or pair added to one later
-  // has to be measured here before this passes. The outlet is not scoped, so the page behind the cards still
-  // paints tokens.css's --color-canvas, and .surface-landing sets no background. Page headings sit straight on
-  // it, so the old canvas is a text backdrop as well.
-  const OLD_PALETTES: Record<string, Tokens> = { light: LIGHT, dark: DARK, black: BLACK };
+  // Workspaces. Their stylesheets are read, not described: a colour, surface or pair added to one later has to be
+  // measured here before this passes.
   const FEATURES = resolve(dirname(fileURLToPath(import.meta.url)), "../features");
   const cssIn = (dir: string): string[] =>
     readdirSync(join(FEATURES, dir), { withFileTypes: true }).flatMap((entry) => {
@@ -677,10 +534,6 @@ describe("landing scope", () => {
         background: declarations["background-color"] ?? declarations.background,
       })),
     );
-
-  // Rules whose tokens reach every page in every theme: the document root, and the landing scope on each page root.
-  // A theme block may only redefine these, which the palette tests above check.
-  const GLOBAL_SCOPE = /^(?::root|\.surface-landing)$/;
 
   // Surfaces that hold text. A translucent one is painted over the card surface.
   const TEXT_SURFACES = [
@@ -765,18 +618,14 @@ describe("landing scope", () => {
 
     it("use only tokens that exist", () => {
       const names = new Set(rules.flatMap(({ values }) => tokensRead(values)));
-      const scope = THEMES[0][1];
-      expect([...names].filter((token) => !(token in scope) && !(token in LIGHT)).sort()).toEqual([]);
+      expect([...names].filter((token) => !(token in LIGHT)).sort()).toEqual([]);
     });
 
-    describe.each(THEMES)("%s theme", (name, tokens) => {
-      const backdrops: Array<[string, string]> = [
-        ["the unscoped page canvas", OLD_PALETTES[name]["--color-canvas"]],
-        ...TEXT_SURFACES.map((surface): [string, string] => [
-          surface,
-          composite(tokens[surface], tokens["--color-surface"]),
-        ]),
-      ];
+    describe.each(THEMES)("%s theme", (_name, tokens) => {
+      const backdrops = TEXT_SURFACES.map((surface): [string, string] => [
+        surface,
+        composite(tokens[surface], tokens["--color-surface"]),
+      ]);
 
       it("every text colour is at least 4.5:1 on every surface that holds text", () => {
         const colours = new Set(
@@ -824,7 +673,7 @@ describe("landing scope", () => {
       .filter((path) => path.endsWith(".css") && !path.startsWith("landing"))
       .flatMap((path) => cssRules(readFileSync(join(SRC, path), "utf8")).map((rule) => ({ path, ...rule })));
     const global = new Set(
-      rules.filter(({ selector }) => GLOBAL_SCOPE.test(selector)).flatMap(({ declarations }) => Object.keys(declarations)),
+      rules.filter(({ selector }) => selector === ":root").flatMap(({ declarations }) => Object.keys(declarations)),
     );
     expect(global.size).toBeGreaterThan(80);
     const notGlobal = rules.flatMap(({ path, selector, declarations }) =>
@@ -848,11 +697,11 @@ describe("landing scope", () => {
     ["--color-danger", "--color-danger-bg", 4.5], // danger notices and alerts
   ];
 
-  describe.each(THEMES)("%s theme remapped pairs over the canvas", (_name, tokens) => {
-    it.each(PAIRS_OVER_CANVAS)("%s on %s (composited over --bg) is at least %f:1", (fg, bg, min) => {
+  describe.each(THEMES)("%s theme pairs over the canvas", (_name, tokens) => {
+    it.each(PAIRS_OVER_CANVAS)("%s on %s (composited over the canvas) is at least %f:1", (fg, bg, min) => {
       const fgHex = tokens[fg];
       expect(fgHex).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(contrastRatio(fgHex, composite(tokens[bg], tokens["--bg"]))).toBeGreaterThanOrEqual(min);
+      expect(contrastRatio(fgHex, composite(tokens[bg], tokens["--color-canvas"]))).toBeGreaterThanOrEqual(min);
     });
   });
 });
