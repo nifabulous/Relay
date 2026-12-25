@@ -453,6 +453,18 @@
   }
 }
 
+/* Desktop: keep the end of a page clear of the Tutor's availability notice. It
+   shows only when the availability probe fails, so the room exists only then. */
+@media (min-width: 1024px) {
+  .app-shell:has(.tutor-fab__reason) .app-shell__main {
+    padding-bottom: var(--desktop-notice-reserve);
+  }
+
+  .app-shell:has(.tutor-fab__reason) .app-shell__main :where(a, button, input, select, textarea, [tabindex]):not([tabindex="-1"]) {
+    scroll-margin-bottom: var(--desktop-notice-reserve);
+  }
+}
+
 /* ─── Not Found ──────────────────────────────────────────────────────────────
    Terminal state for an unmatched /app URL. The bounded surface gives the
    error a clear reading order while keeping the path and way out obvious. */

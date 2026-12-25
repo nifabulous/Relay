@@ -68,3 +68,46 @@ test.describe("Tutor floating surface geometry", () => {
     expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(viewport!.height);
   });
 });
+
+test.describe("Tutor unavailable notice", () => {
+  const MESSAGE = "Tutor availability could not be confirmed. Refresh to try again.";
+
+  for (const viewport of [
+    { width: 280, height: 700 },
+    { width: 390, height: 844 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`shows its full text and leaves page content reachable at ${viewport.width}px`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop", "sets its own viewports, so one project covers it");
+      await page.setViewportSize(viewport);
+      await page.route("**/api/tutor/availability", (route) => route.abort());
+      await page.goto("/app");
+
+      const notice = page.locator(".tutor-fab__reason");
+      await expect(notice).toHaveText(MESSAGE);
+      const clipped = await notice.evaluate(
+        (el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
+      );
+      expect(clipped).toBe(false);
+
+      // Scroll every scroll container to its end, then compare the last painted
+      // content of the page with the top of the floating cluster.
+      await expect(page.locator("main .overview__heading")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const gap = await page.evaluate(() => {
+        const main = document.querySelector("main")!;
+        main.scrollTop = main.scrollHeight;
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        const contentBottom = Math.max(
+          ...[...main.querySelectorAll("*")]
+            .map((el) => el.getBoundingClientRect())
+            .filter((box) => box.width > 1 && box.height > 1)
+            .map((box) => box.bottom),
+        );
+        return document.querySelector(".tutor-fab-cluster")!.getBoundingClientRect().top - contentBottom;
+      });
+      expect(gap).toBeGreaterThanOrEqual(0);
+    });
+  }
+});
