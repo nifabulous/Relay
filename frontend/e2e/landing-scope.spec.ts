@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { CURRICULUM } from "../src/features/learn/curriculum";
+import { contrastRatio } from "../src/test/contrast";
 import { onceInDesktopProject } from "./helpers/once";
 
 const MODULE_IDS = CURRICULUM.map((module) => module.id);
@@ -54,9 +55,28 @@ async function textOutsideGeist(scopedRoot: Locator) {
   });
 }
 
+/** An opaque computed colour, `rgb(r, g, b)`, as hex. Throws on a translucent one, which has no contrast of its own. */
+function toHex(colour: string) {
+  const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(colour);
+  if (!channels) throw new Error(`not an opaque colour: ${colour}`);
+  return `#${channels.slice(1).map((channel) => Number(channel).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * Switches theme and waits for the colours to settle. A transition reports its start value until the next frame, even
+ * one that reduced motion cuts to 0.01ms, so on a busy machine axe could read new text on the old background.
+ */
+async function setTheme(page: Page, theme: string) {
+  await page.evaluate(async (value) => {
+    document.documentElement.setAttribute("data-theme", value);
+    const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    await Promise.allSettled(transitions.map(({ finished }) => finished));
+  }, theme);
+}
+
 async function expectContrastInEveryTheme(page: Page, selector: string) {
   for (const theme of ["light", "dark", "black"]) {
-    await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+    await setTheme(page, theme);
     const { violations, incomplete, passes } = await new AxeBuilder({ page })
       .include(selector)
       .withRules(["color-contrast"])
@@ -158,6 +178,27 @@ test.describe("Landing scope, as rendered", () => {
         return words;
       });
       expect(split, `${width}px`).toEqual([]);
+    }
+  });
+
+  // Axe does not score icons. A status is text, icon and colour together, so the icon has to be visible.
+  test("status chip icons stand out from the chip in light, dark and black", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/app/explore/banks/CITIUS33XXX");
+    const chip = page.locator(".status-chip").first();
+    await expect(chip).toBeVisible();
+    for (const theme of ["light", "dark", "black"]) {
+      await setTheme(page, theme);
+      const [chipFill, disc, glyph] = await chip.evaluate((element) => {
+        const icon = element.querySelector(".status-chip__icon")!;
+        return [
+          getComputedStyle(element).backgroundColor,
+          getComputedStyle(icon).backgroundColor,
+          getComputedStyle(icon.querySelector("svg")!).stroke,
+        ];
+      });
+      expect(contrastRatio(toHex(disc), toHex(chipFill)), `${theme}: disc on chip`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(toHex(glyph), toHex(disc)), `${theme}: glyph on disc`).toBeGreaterThanOrEqual(3);
     }
   });
 

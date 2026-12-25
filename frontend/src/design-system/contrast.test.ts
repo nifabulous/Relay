@@ -414,7 +414,6 @@ describe("landing scope", () => {
     ".status-chip--danger",
     ".status-chip--muted",
     ".status-chip--action",
-    ".status-chip .status-chip__icon",
   ];
 
   it.each(SCOPED_SELECTORS)("scopes %s under .surface-landing", (selector) => {
