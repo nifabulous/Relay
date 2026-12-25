@@ -1,7 +1,7 @@
 {
   "source": "https://www.qnb.com.tr/en/popup-en/nostro-account",
-  "source_sha256": "7205ce2cf275483be386b972b852b216e8dc94fbcba23a202b5bf2b0a5d74d57",
-  "as_of": "2026-09-25",
+  "source_sha256": "42b46c8a53f1d7611d4326e5b43d54958834f262e48b00235780203572495d53",
+  "as_of": "2026-12-25",
   "beneficiary_bic": "FNNBTRIS",
   "region_masked_block": 91001000,
   "masking": {
@@ -60,8 +60,8 @@
       "with_an_mask": "ACCT-91001004"
     },
     {
-      "currency": "CNH",
-      "int_bic": "ICBKTRISXXX",
+      "currency": "CNY",
+      "int_bic": "ICBKTRISCLR",
       "correspondent": "ICBC Turkey Bank A.Ş., Istanbul",
       "nostro_fingerprint": "214c4825f1a65f19cea1afa5a104d5b961c63385ac37cc72b2ac45a7e6353d92",
       "with_an_fingerprint": "214c4825f1a65f19cea1afa5a104d5b961c63385ac37cc72b2ac45a7e6353d92",
@@ -305,8 +305,8 @@
   ],
   "source_snapshot": {
     "source": "https://www.qnb.com.tr/en/popup-en/nostro-account",
-    "source_sha256": "7205ce2cf275483be386b972b852b216e8dc94fbcba23a202b5bf2b0a5d74d57",
-    "captured_at": "2026-09-25",
+    "source_sha256": "42b46c8a53f1d7611d4326e5b43d54958834f262e48b00235780203572495d53",
+    "captured_at": "2026-12-25",
     "extraction": "HTML table extraction; account values omitted after hashing",
     "hash_normalization": "SHA-256 after removing the per-request ASP.NET __VIEWSTATE field",
     "raw_accounts_committed": false,
@@ -351,8 +351,8 @@
         "with_an_fingerprint": "9e4abe2ea0007f064248bb48a7cc4310e3a1aa3a832b6ab87df25beec7e8bf42"
       },
       {
-        "currency": "CNH",
-        "int_bic": "ICBKTRISXXX",
+        "currency": "CNY",
+        "int_bic": "ICBKTRISCLR",
         "correspondent": "ICBC Turkey Bank A.Ş., Istanbul",
         "nostro_fingerprint": "214c4825f1a65f19cea1afa5a104d5b961c63385ac37cc72b2ac45a7e6353d92",
         "with_an_fingerprint": "214c4825f1a65f19cea1afa5a104d5b961c63385ac37cc72b2ac45a7e6353d92"

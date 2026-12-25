@@ -120,12 +120,16 @@ def test_wave21_regions_snapshot_hash_matches_source_attestation():
     snapshot = bank["source_snapshot"]
     assert snapshot["source"] == evidence["source"]
     assert snapshot["source_sha256"] == evidence["source_sha256"]
-    assert snapshot["captured_at"] == evidence["source_snapshot"]["captured_at"] == "2026-09-25"
+    assert snapshot["captured_at"] == evidence["source_snapshot"]["captured_at"] == "2026-12-25"
+    # The manifest keeps its own copy of the routes. A route the source dropped must leave it too.
+    assert {(route["currency"], route["int_bic"]) for route in snapshot["routes"]} <= {
+        (route["currency"], route["int_bic"]) for route in evidence["routes"]
+    }
 
 
 def test_wave21_evidence_as_of_matches_refreshed_source_capture():
     _, evidence = _load()
-    assert evidence["as_of"] == evidence["source_snapshot"]["captured_at"] == "2026-09-25"
+    assert evidence["as_of"] == evidence["source_snapshot"]["captured_at"] == "2026-12-25"
 
 
 def test_wave21_source_attestation_strips_dynamic_state_and_extracts_routes():

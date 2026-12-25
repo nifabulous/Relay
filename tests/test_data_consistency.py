@@ -3059,7 +3059,7 @@ TURKEY_ISRAEL_SSI_COVERAGE = [
     ('AKBKTRISXXX', 'Akbank T.A.S.', {'AUD', 'CHF', 'DKK', 'EUR', 'GBP', 'JPY', 'NOK', 'SAR', 'SEK', 'USD'}),
     ('YAPITRISXXX', 'Yapı ve Kredi Bankası', {'AUD', 'CAD', 'CHF', 'DKK', 'EUR', 'GBP', 'JPY', 'NOK', 'SEK', 'USD'}),
     ('DEYATRISXXX', 'Destek Yatırım Bankası A.Ş.', {'AED', 'CNY', 'EUR', 'GBP', 'SAR', 'USD'}),
-    ('FNNBTRISXXX', 'QNB A.Ş.', {'AED', 'AUD', 'CAD', 'CHF', 'CNH', 'DKK', 'EUR', 'GBP', 'JPY', 'NOK', 'PLN', 'QAR', 'RUB', 'SAR', 'SEK', 'USD', 'ZAR'}),
+    ('FNNBTRISXXX', 'QNB A.Ş.', {'AED', 'AUD', 'CAD', 'CHF', 'CNY', 'DKK', 'EUR', 'GBP', 'JPY', 'NOK', 'PLN', 'QAR', 'RUB', 'SAR', 'SEK', 'USD', 'ZAR'}),
     ('POALILITXXX', 'Bank of Jerusalem', {'EUR', 'GBP', 'SEK', 'USD', 'ZAR'}),
 ]
 
