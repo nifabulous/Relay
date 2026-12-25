@@ -285,22 +285,33 @@ const APP_SHELL_CSS = readFileSync(resolve(HERE, "../../app-shell/AppShell.css")
 
 const PROBE_FAILED_MESSAGE = "Tutor availability could not be confirmed. Refresh to try again.";
 
-/** The declarations of the rule whose selector is exactly `selector`. */
-function ruleBody(css: string, selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp(`(?:^|[}/;])\\s*${escaped}\\s*\\{([^}]*)\\}`, "m"));
-  if (!match) throw new Error(`FloatingTutorLauncher.css: no rule for ${selector}`);
-  return match[1];
+interface CssRule {
+  selector: string;
+  body: string;
 }
 
-/** Every rule body whose selector list targets `selector`, media-scoped rules included. */
-function allRuleBodies(css: string, selector: string): string[] {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const target = new RegExp(`${escaped}(?![\\w-])`);
+/** Every rule in a stylesheet, including the ones nested in at-rules. */
+function cssRules(css: string): CssRule[] {
   const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  return [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter((match) => target.test(match[1]))
-    .map((match) => match[2]);
+  return [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+    selector: selector.trim(),
+    body,
+  }));
+}
+
+/** The declarations of the first rule whose selector is exactly `selector`. */
+function ruleBody(css: string, selector: string): string {
+  const rule = cssRules(css).find((candidate) => candidate.selector === selector);
+  if (!rule) throw new Error(`no rule for ${selector}`);
+  return rule.body;
+}
+
+/** The declarations of every rule that styles `className`, alone or in a longer selector. */
+function ruleBodiesFor(css: string, className: string): string[] {
+  const mention = new RegExp(`\\.${className}(?![\\w-])`);
+  return cssRules(css)
+    .filter(({ selector }) => mention.test(selector))
+    .map(({ body }) => body);
 }
 
 /** Resolve `Npx`, a bare number, or `var(--token)` against tokens.css. */
@@ -326,7 +337,7 @@ function declared(rule: string, property: string): string {
 describe("FloatingTutorLauncher — the notice shows its full text", () => {
   it("lets the visible notice wrap instead of clipping it to an ellipsis", () => {
     // Every rule, so a media-scoped override cannot bring the clipping back.
-    const rules = allRuleBodies(LAUNCHER_CSS, ".tutor-fab__reason");
+    const rules = ruleBodiesFor(LAUNCHER_CSS, "tutor-fab__reason");
     expect(rules.length).toBeGreaterThan(0);
     for (const rule of rules) {
       expect(rule).not.toMatch(/white-space:\s*nowrap/);
