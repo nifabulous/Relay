@@ -16,6 +16,7 @@ import { selectDailyQuestions, shuffled } from "./selectDaily";
 import type { PracticeQuestion } from "./questionBank";
 import { StatusChip } from "../../../design-system/StatusChip";
 import { track } from "../../../lib/analytics/analytics";
+import "../../../design-system/landing-scope.css";
 import "../LearnPage.css";
 import "../components/LabComponents.css";
 import "./PracticePage.css";
@@ -144,7 +145,7 @@ export function PracticePage() {
   const correctCount = outcomes.filter((o) => o.correct).length;
 
   return (
-    <div className="learn-page practice-page">
+    <div className="surface-landing learn-page practice-page">
       <nav className="learn-breadcrumb" aria-label="Breadcrumb">
         <Link to="/learn">Learn</Link>
         <span aria-hidden="true">/</span>

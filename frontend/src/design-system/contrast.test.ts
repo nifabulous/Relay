@@ -667,7 +667,7 @@ describe("landing scope", () => {
       if (entry.isDirectory()) return cssIn(path);
       return entry.name.endsWith(".css") ? [path] : [];
     });
-  const tokenName = (value = "") => /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+  const tokenName = (value = "") => /^var\((--[\w-]+)(?:,.*)?\)(?:\s*!important)?$/.exec(value)?.[1];
   const colourRules = (files: string[]) =>
     files.flatMap((file) => {
       const css = readFileSync(join(FEATURES, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -696,8 +696,9 @@ describe("landing scope", () => {
   // the action fill and its states instead of on every surface.
   const ON_FILL = "--color-on-action";
 
-  // `exempt` lists rules WCAG 1.4.3 does not cover: separators drawn as text, and inactive controls.
-  const WORKSPACES: Array<{ name: string; files: string[]; exempt: string[] }> = [
+  // `exempt` lists rules WCAG 1.4.3 does not cover: separators drawn as text, inactive controls, and colours
+  // set while the element is empty. `textless` lists backgrounds outside the tokens above that hold no text.
+  const WORKSPACES: Array<{ name: string; files: string[]; exempt: string[]; textless?: string[] }> = [
     {
       name: "overview",
       files: cssIn("overview"),
@@ -710,23 +711,38 @@ describe("landing scope", () => {
       // A letter with no terms under it: aria-hidden, not a link.
       exempt: ["explore/ExplorePage.css .glossary-index__letter--disabled"],
     },
+    {
+      name: "learn",
+      files: cssIn("learn"),
+      exempt: [
+        // Holds its tick only once complete, when the next rule gives it the success fill.
+        "learn/LearnPage.css .lab-completion__indicator",
+        // The arrow between two steps.
+        "learn/components/LabComponents.css .lab-step-indicator__arrow",
+      ],
+      textless: [
+        "learn/cases/CaseDesk.css .case-workflow__step--complete:not(:last-child)::after",
+        "learn/cases/ReferenceSheet.css .reference-sheet__overlay",
+      ],
+    },
   ];
 
-  describe.each(WORKSPACES)("$name workspace stylesheets", ({ files, exempt }) => {
+  describe.each(WORKSPACES)("$name workspace stylesheets", ({ files, exempt, textless = [] }) => {
     const rules = colourRules(files);
 
     it("use only colour tokens this block accounts for", () => {
       expect(rules.length).toBeGreaterThan(50);
       const known = [...TEXT_SURFACES, ...GRAPHIC_FILLS, "--color-action"];
       const unaccounted = rules
-        .filter(({ background }) => background && !["none", "transparent", "inherit"].includes(background))
+        .filter(({ background }) => background && !["none", "transparent", "inherit", "currentColor"].includes(background))
+        .filter(({ where }) => !textless.includes(where))
         .filter(({ background }) => !known.includes(tokenName(background) ?? ""))
         .map(({ where, background }) => `${where}: ${background}`);
       expect(unaccounted).toEqual([]);
       const literals = rules.filter(({ body }) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body));
       expect(literals.map(({ where }) => where)).toEqual([]);
       const selectors = rules.map(({ where }) => where);
-      expect(exempt.filter((where) => !selectors.includes(where))).toEqual([]);
+      expect([...exempt, ...textless].filter((where) => !selectors.includes(where))).toEqual([]);
     });
 
     it("use only tokens that exist", () => {
@@ -761,7 +777,9 @@ describe("landing scope", () => {
       });
 
       it("every rule that sets both text and background is at least 4.5:1", () => {
-        const pairs = rules.filter(({ color, background }) => tokenName(color) && tokenName(background));
+        const pairs = rules.filter(
+          ({ color, background, where }) => tokenName(color) && tokenName(background) && !exempt.includes(where),
+        );
         expect(pairs.length).toBeGreaterThan(5);
         const failures = pairs
           .map(({ where, color, background }) => ({
@@ -778,7 +796,8 @@ describe("landing scope", () => {
   });
 
   it.each(THEMES)("%s theme text on the action fill is at least 4.5:1 in every state", (_name, tokens) => {
-    for (const fill of ["--color-action", "--color-action-hover", "--color-action-pressed"]) {
+    // Success is a fill for text only on completed step markers.
+    for (const fill of ["--color-action", "--color-action-hover", "--color-action-pressed", "--color-success"]) {
       expect(contrastRatio(tokens[ON_FILL], tokens[fill]), fill).toBeGreaterThanOrEqual(4.5);
     }
   });

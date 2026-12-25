@@ -16,12 +16,16 @@ const ROOTS: Array<[string, string, RegExp]> = [
   ["Atlas", "features/explore/AtlasPage.tsx", /<div className="surface-landing explore atlas" data-view=/],
 ];
 
-// Phase 3: explore. One module holds four routes and the bank detail route returns two roots, so every
-// element that opens an explore page is checked, not just the first.
-const EXPLORE_MODULES: Array<[string, string, number]> = [
-  ["ExplorePage", "features/explore/ExplorePage.tsx", 4],
-  ["SsiQualityPage", "features/explore/SsiQualityPage.tsx", 1],
-  ["BankDetailRoute", "features/explore/BankDetailRoute.tsx", 2],
+// Phase 3. A module can hold several routes, and a route can return a different root while it loads or fails, so
+// every element that opens a page is counted, not just the first: [name, file, root class, how many].
+const PAGE_MODULES: Array<[string, string, string, number]> = [
+  ["ExplorePage", "features/explore/ExplorePage.tsx", "explore", 4],
+  ["SsiQualityPage", "features/explore/SsiQualityPage.tsx", "explore", 1],
+  ["BankDetailRoute", "features/explore/BankDetailRoute.tsx", "explore", 2],
+  ["LearnIndexPage", "features/learn/LearnIndexPage.tsx", "learn-page", 1],
+  ["LearnModulePage", "features/learn/LearnModulePage.tsx", "learn-page", 3],
+  ["CaseDeskRoute", "features/learn/cases/CaseDeskRoute.tsx", "learn-page", 2],
+  ["PracticePage", "features/learn/practice/PracticePage.tsx", "learn-page", 1],
 ];
 
 describe("landing scope on screen roots", () => {
@@ -35,10 +39,10 @@ describe("landing scope on screen roots", () => {
   });
 });
 
-describe("landing scope on every explore page root", () => {
-  it.each(EXPLORE_MODULES)("%s scopes each page root once and nothing else", (_name, file, count) => {
+describe("landing scope on every page root", () => {
+  it.each(PAGE_MODULES)("%s scopes each page root once and nothing else", (_name, file, rootClass, count) => {
     const source = read(file);
-    const roots = source.match(/<div className="(?:surface-landing )?explore(?: [\w-]+)?">/g) ?? [];
+    const roots = source.match(new RegExp(`<div className="(?:surface-landing )?${rootClass}(?: [\\w-]+)?">`, "g")) ?? [];
     expect(roots).toHaveLength(count);
     expect(roots.filter((root) => !root.includes("surface-landing"))).toEqual([]);
     expect(source.match(/\bsurface-landing\b/g)).toHaveLength(count);
@@ -55,6 +59,10 @@ const PAGES: Array<[string, string]> = [
   ["Explore, banks, schemes and glossary", "features/explore/ExplorePage.tsx"],
   ["SSI quality", "features/explore/SsiQualityPage.tsx"],
   ["Bank detail", "features/explore/BankDetailRoute.tsx"],
+  ["Learn index", "features/learn/LearnIndexPage.tsx"],
+  ["Learn module", "features/learn/LearnModulePage.tsx"],
+  ["Case desk", "features/learn/cases/CaseDeskRoute.tsx"],
+  ["Practice", "features/learn/practice/PracticePage.tsx"],
 ];
 
 describe("landing scope stylesheet reaches each route screen", () => {
