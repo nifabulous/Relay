@@ -72,10 +72,13 @@ def validate_iban(iban_str: str) -> ValidationResult:
         country = iban.country_code
         # schwifty can derive BIC for many countries from the registry. When
         # the bank code is not in it, iban.bic is None; str() would turn that
-        # into the truthy string "None".
+        # into the truthy string "None". The registry mixes 8- and 11-character
+        # BICs, and which bank uses which changes between releases, so pad here.
         try:
             derived = iban.bic
-            bic = str(derived) if derived is not None else None
+            if derived is not None:
+                _, normalized, _, _ = validate_bic(str(derived))
+                bic = normalized or str(derived)
         except Exception:
             # BIC can't be derived for this national scheme — IBAN still valid.
             bic = None

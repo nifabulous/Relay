@@ -788,7 +788,7 @@
             "AUD",
             "CAD",
             "CHF",
-            "CNH",
+            "CNY",
             "DKK",
             "EUR",
             "GBP",
@@ -878,15 +878,15 @@
               "terms_inferred": true
             },
             {
-              "currency": "CNH",
+              "currency": "CNY",
               "correspondent": "ICBC Turkey Bank A.Ş., Istanbul",
-              "int_bic": "ICBKTRISXXX",
+              "int_bic": "ICBKTRISCLR",
               "nostro": "ACCT-91001028",
               "with_an": "ACCT-91001028",
               "charge_code": "SHA",
               "value_date": "spot",
               "source": "https://www.qnb.com.tr/en/popup-en/nostro-account",
-              "as_of": "2026-09-08",
+              "as_of": "2026-12-25",
               "status": "unverified",
               "bic_only": false,
               "terms_inferred": true
@@ -1256,11 +1256,11 @@
               "terms_inferred": true
             }
           ],
-          "admitted_record_digest": "52b737467aa85d1557d1fc678747157315d441876b87bb96c43a58c5efa8ff46",
+          "admitted_record_digest": "decdc0ba7d2e077e65b3b1a535c4a68c6795756022c3c1394d1ca35e2befd308",
           "source_snapshot": {
             "source": "https://www.qnb.com.tr/en/popup-en/nostro-account",
-            "source_sha256": "7205ce2cf275483be386b972b852b216e8dc94fbcba23a202b5bf2b0a5d74d57",
-            "captured_at": "2026-09-25",
+            "source_sha256": "42b46c8a53f1d7611d4326e5b43d54958834f262e48b00235780203572495d53",
+            "captured_at": "2026-12-25",
             "extraction": "HTML table extraction; account values omitted after hashing",
             "raw_accounts_committed": false,
             "bic_aliases": {
@@ -1304,8 +1304,8 @@
                 "with_an_fingerprint": "92e965745ae2f6685162cfc1c86f392ab03d83d802874870d604c1118c52419f"
               },
               {
-                "currency": "CNH",
-                "int_bic": "ICBKTRISXXX",
+                "currency": "CNY",
+                "int_bic": "ICBKTRISCLR",
                 "correspondent": "ICBC Turkey Bank A.Ş., Istanbul",
                 "nostro_fingerprint": "fa42b2661410935ef350f90557b99455efc9ff46a00e4541d0163b34118ed087",
                 "with_an_fingerprint": "fa42b2661410935ef350f90557b99455efc9ff46a00e4541d0163b34118ed087"

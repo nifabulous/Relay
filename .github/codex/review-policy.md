@@ -96,6 +96,16 @@ this file and that one ever drift, that one is the tiebreaker.
 5. Frontend quality: check accessibility, keyboard/focus behavior, responsive layouts, loading/error states, and client/server schema alignment.
 6. Verification: identify missing or misleading tests and distinguish pre-existing failures from regressions.
 
+## Categories
+
+- functional
+- security-privacy
+- payment-integrity
+- tutor-integrity
+- frontend
+- build-release
+- verification
+
 ## Severity
 
 - **P0:** immediate security, privacy, data-loss, payment-integrity, or production-outage risk.

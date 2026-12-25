@@ -5,6 +5,7 @@ These test the underlying functions directly (depth), complementing the
 HTTP-level tests in test_api.py (breadth).
 """
 import pytest
+from schwifty import BIC
 
 from app.services.validator import (
     ValidationResult,
@@ -99,6 +100,24 @@ class TestValidateIBAN:
         result = validate_iban("GB29NWBK60161331926819")
         assert result.valid is True
         assert result.bic == "NWBKGB2LXXX"
+
+    @pytest.mark.parametrize("registry_form", ["COBADEFF", "COBADEFFXXX"])
+    def test_derived_bic_is_always_eleven_characters(self, monkeypatch, registry_form):
+        # The registry mixes 8- and 11-character BICs and changes which banks
+        # use which between schwifty releases. Callers must see one form.
+        monkeypatch.setattr(
+            "app.services.validator.IBAN.bic", property(lambda _self: BIC(registry_form))
+        )
+        result = validate_iban("DE89370400440532013000")
+        assert result.valid is True
+        assert result.bic == "COBADEFFXXX"
+
+    @pytest.mark.parametrize("registry_form", ["DEUTDEFF500"])
+    def test_derived_branch_bic_is_kept(self, monkeypatch, registry_form):
+        monkeypatch.setattr(
+            "app.services.validator.IBAN.bic", property(lambda _self: BIC(registry_form))
+        )
+        assert validate_iban("DE89370400440532013000").bic == "DEUTDEFF500"
 
     def test_valid_iban_without_derivable_bic(self):
         # Some countries' national registries don't expose BIC mapping.
