@@ -115,6 +115,30 @@ test.describe("Landing scope, as rendered", () => {
     }
   });
 
+  test("the Prepare route preview keeps every word whole", async ({ page }) => {
+    for (const width of [390, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/app/operate/prepare");
+      const preview = page.locator(".prepare-payment__route-preview");
+      await expect(preview).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const split = await preview.evaluate((element) => {
+        const words: string[] = [];
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const match of node.textContent!.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) words.push(match[0]);
+          }
+        }
+        return words;
+      });
+      expect(split, `${width}px`).toEqual([]);
+    }
+  });
+
   // Select popups render on <body>, outside the page root and outside <main>.
   test("an open select popup matches the page it belongs to", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
