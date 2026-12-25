@@ -695,6 +695,7 @@ describe("landing scope", () => {
   // The one text colour made for a single fill. It is unreadable on a surface by design, so it is measured on
   // the action fill and its states instead of on every surface.
   const ON_FILL = "--color-on-action";
+  const ACTION_FILLS = ["--color-action", "--color-action-hover", "--color-action-pressed"];
 
   // `exempt` lists rules WCAG 1.4.3 does not cover: separators drawn as text, inactive controls, and colours
   // set while the element is empty. `textless` lists backgrounds outside the tokens above that hold no text.
@@ -722,6 +723,7 @@ describe("landing scope", () => {
       ],
       textless: [
         "learn/cases/CaseDesk.css .case-workflow__step--complete:not(:last-child)::after",
+        "learn/cases/CaseDesk.css .case-workflow__status-mark",
         "learn/cases/ReferenceSheet.css .reference-sheet__overlay",
       ],
     },
@@ -730,6 +732,7 @@ describe("landing scope", () => {
       files: cssIn("operate"),
       exempt: [],
       textless: [
+        "operate/tracking/TrackingPage.css .tracking-timeline__dot span",
         // Dots on the value-date calendar.
         "operate/tools/OperateTools.css .value-date-page__legend-dot--non-business,\n.value-date-page__day--non-business .value-date-page__day-dot",
         "operate/tools/OperateTools.css .value-date-page__day--settlement .value-date-page__day-dot",
@@ -744,9 +747,9 @@ describe("landing scope", () => {
 
     it("use only colour tokens this block accounts for", () => {
       expect(rules.length).toBeGreaterThan(50);
-      const known = [...TEXT_SURFACES, ...GRAPHIC_FILLS, "--color-action"];
+      const known = [...TEXT_SURFACES, ...GRAPHIC_FILLS, ...ACTION_FILLS];
       const unaccounted = rules
-        .filter(({ background }) => background && !["none", "transparent", "inherit", "currentColor"].includes(background))
+        .filter(({ background }) => background && !["none", "transparent", "inherit"].includes(background))
         .filter(({ where }) => !textless.includes(where))
         .filter(({ background }) => !known.includes(tokenName(background) ?? ""))
         .map(({ where, background }) => `${where}: ${background}`);
@@ -809,7 +812,7 @@ describe("landing scope", () => {
 
   it.each(THEMES)("%s theme text on the action fill is at least 4.5:1 in every state", (_name, tokens) => {
     // Success is a fill for text only on completed step markers.
-    for (const fill of ["--color-action", "--color-action-hover", "--color-action-pressed", "--color-success"]) {
+    for (const fill of [...ACTION_FILLS, "--color-success"]) {
       expect(contrastRatio(tokens[ON_FILL], tokens[fill]), fill).toBeGreaterThanOrEqual(4.5);
     }
   });
