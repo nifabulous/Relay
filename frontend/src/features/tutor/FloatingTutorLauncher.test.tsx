@@ -299,6 +299,19 @@ function cssRules(css: string): CssRule[] {
   }));
 }
 
+/** The contents of one at-rule, matched to its own closing brace so nothing after it is searched. */
+function atRuleBody(css: string, prelude: string): string {
+  const start = css.indexOf(prelude);
+  if (start === -1) throw new Error(`no ${prelude}`);
+  const open = css.indexOf("{", start);
+  let depth = 0;
+  for (let index = open; index < css.length; index++) {
+    if (css[index] === "{") depth++;
+    if (css[index] === "}" && --depth === 0) return css.slice(open + 1, index);
+  }
+  throw new Error(`${prelude} is not closed`);
+}
+
 /** The declarations of the first rule whose selector is exactly `selector`. */
 function ruleBody(css: string, selector: string): string {
   const rule = cssRules(css).find((candidate) => candidate.selector === selector);
@@ -376,9 +389,7 @@ describe("FloatingTutorLauncher — the notice shows its full text", () => {
 
 describe("FloatingTutorLauncher — room under the notice on narrow screens", () => {
   it("reserves the shared fixed-layer space under page content below 1024px", () => {
-    const start = APP_SHELL_CSS.indexOf("@media (max-width: 1023px)");
-    expect(start).toBeGreaterThan(-1);
-    const mobile = APP_SHELL_CSS.slice(start);
+    const mobile = atRuleBody(APP_SHELL_CSS, "@media (max-width: 1023px)");
     expect(ruleBody(mobile, ".app-shell__main")).toMatch(
       /padding-bottom:\s*var\(--mobile-fixed-reserve\)/,
     );
@@ -418,9 +429,7 @@ describe("FloatingTutorLauncher — room under the notice on narrow screens", ()
 
 describe("FloatingTutorLauncher — room under the notice on desktop", () => {
   it("reserves space under page content at 1024px and up, only while the notice shows", () => {
-    const start = APP_SHELL_CSS.indexOf("@media (min-width: 1024px)");
-    expect(start).toBeGreaterThan(-1);
-    const desktop = APP_SHELL_CSS.slice(start);
+    const desktop = atRuleBody(APP_SHELL_CSS, "@media (min-width: 1024px)");
     expect(ruleBody(desktop, ".app-shell:has(.tutor-fab__reason) .app-shell__main")).toMatch(
       /padding-bottom:\s*var\(--desktop-notice-reserve\)/,
     );
