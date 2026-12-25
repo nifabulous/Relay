@@ -691,8 +691,9 @@ describe("landing scope", () => {
     "--color-success",
     "--color-warning",
   ];
-  // Text that is only ever paired with its own background, checked rule by rule below.
-  const OVERVIEW_PAIRED_TEXT = ["--color-on-action", "--color-success", "--color-warning"];
+  // The one text colour made for a single fill. It is unreadable on a surface by design, so it is measured on
+  // the action fill and its states instead of on every surface.
+  const OVERVIEW_ON_FILL = "--color-on-action";
   // The "•" between task details: a separator, not text to read.
   const OVERVIEW_DECORATIVE = ["OverviewLaunchpad.css .overview-launchpad__task-meta > span + span::before"];
 
@@ -723,7 +724,7 @@ describe("landing scope", () => {
         overviewRules
           .filter(({ color, where }) => color && color !== "inherit" && !OVERVIEW_DECORATIVE.includes(where))
           .map(({ color, where }) => tokenName(color!) ?? `${where}: ${color}`)
-          .filter((token) => !OVERVIEW_PAIRED_TEXT.includes(token)),
+          .filter((token) => token !== OVERVIEW_ON_FILL),
       );
       expect(colours.size).toBeGreaterThan(2);
       const failures = [...colours].flatMap((fg) =>
@@ -749,9 +750,9 @@ describe("landing scope", () => {
       expect(failures).toEqual([]);
     });
 
-    it("success and warning text is at least 4.5:1 on the card surface", () => {
-      for (const fg of ["--color-success", "--color-warning"]) {
-        expect(contrastRatio(tokens[fg], tokens["--color-surface"]), fg).toBeGreaterThanOrEqual(4.5);
+    it("text on the action fill is at least 4.5:1 in every state", () => {
+      for (const fill of ["--color-action", "--color-action-hover", "--color-action-pressed"]) {
+        expect(contrastRatio(tokens[OVERVIEW_ON_FILL], tokens[fill]), fill).toBeGreaterThanOrEqual(4.5);
       }
     });
   });
