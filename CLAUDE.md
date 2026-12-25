@@ -276,6 +276,32 @@ addition to staged/unstaged changes. It is a convenience and a fail-closed
 checklist, not authorization to push, merge, deploy, or change repository
 settings. External writes still require the user's explicit direction.
 
+## Local review workflow
+
+Review happens on this machine first. GitHub is where a finished change lands, not where it is
+iterated on. Do not open a PR to get a review.
+
+1. Commit on a branch off `origin/main`, then run `scripts/verify_before_push.sh origin/main`.
+2. Review the commits: `loopkeeper local-review --committed --fail-on-p2 --json`.
+   Exit 0 passes, exit 5 is a gate failure, exit 2 is a usage or configuration error.
+3. Verify each finding against the code. Fix every real P0, P1 and P2, commit, and repeat from
+   step 1. Reject a wrong finding with evidence; do not change correct code to silence it.
+4. After two rounds with only P3 findings left, stop. File each one as a GitHub issue.
+5. When the review is clean, push, open the PR, and record the Loopkeeper run ID in its body.
+6. Merge once CI is green. The hosted Loopkeeper review is a second opinion, not the gate: a new
+   P0 or P1 from it still blocks, and its "no exact-head checks" finding does not.
+
+Setup, once per machine: `uv tool install --force loopkeeper==0.6.0`, then `loopkeeper init` in this
+repository. `init` installs a pre-push hook in the shared `.git/hooks`, so it covers every worktree.
+The model and API key live in Loopkeeper's user-level config, never in this repository.
+
+- The hook refuses to push a commit that has no passing review. Skip it with
+  `SKIP_LOOPKEEPER_PRE_PUSH=1` only when the user approves, and say so in the PR body.
+- The policy is read from the merge base. A branch cut before `## Categories` was added to
+  `.github/codex/review-policy.md` cannot be reviewed until it is rebased on `origin/main`.
+- 0.6.0 counts a *resolved* P2 in `counts.p2`, so the gate can exit 5 with nothing open. Check
+  `newOrOpen` before treating exit 5 as a real failure.
+
 ## Maintainer pull request completion checklist
 
 This is a human-operated checklist, not an instruction or authorization for
