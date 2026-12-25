@@ -71,6 +71,30 @@ test.describe("Landing scope, as rendered", () => {
     });
   }
 
+  // The checks above read the declared family. This one asks which font files the browser painted with, so a
+  // missing or renamed web font cannot hide behind a fallback. It needs the network: the faces are on Google Fonts.
+  test("text is painted with the Geist web fonts, not a fallback", async ({ page }) => {
+    await page.goto("/app/explore/ssi-quality");
+    await expect(page.locator(".ssi-quality strong.mono").first()).toBeVisible();
+    await page.evaluate(() =>
+      Promise.all(["400 16px Geist", '400 16px "Geist Mono"', '700 16px "Geist Mono"'].map((font) => document.fonts.load(font))),
+    );
+    const client = await page.context().newCDPSession(page);
+    await client.send("DOM.enable");
+    await client.send("CSS.enable");
+    const { root } = await client.send("DOM.getDocument");
+    for (const [selector, family] of [
+      [".ssi-quality p.measure", "Geist"],
+      [".ssi-quality strong.mono", "Geist Mono"],
+    ]) {
+      const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
+      expect(fonts.map(({ familyName, isCustomFont }) => ({ familyName, isCustomFont })), selector).toEqual([
+        { familyName: family, isCustomFont: true },
+      ]);
+    }
+  });
+
   // Select popups render on <body>, outside the page root and outside <main>.
   test("an open select popup matches the page it belongs to", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
