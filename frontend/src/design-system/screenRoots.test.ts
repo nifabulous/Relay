@@ -26,6 +26,11 @@ const PAGE_MODULES: Array<[string, string, string, number]> = [
   ["LearnModulePage", "features/learn/LearnModulePage.tsx", "learn-page", 3],
   ["CaseDeskRoute", "features/learn/cases/CaseDeskRoute.tsx", "learn-page", 2],
   ["PracticePage", "features/learn/practice/PracticePage.tsx", "learn-page", 1],
+  ["ToolIndexPage", "features/operate/tools/ToolIndexPage.tsx", "tool-index", 1],
+  ["FeePage", "features/operate/tools/FeePage.tsx", "tool-page", 1],
+  ["ScreeningPage", "features/operate/tools/ScreeningPage.tsx", "tool-page", 1],
+  ["ValueDatePage", "features/operate/tools/ValueDatePage.tsx", "tool-page", 1],
+  ["StpPage", "features/operate/tools/StpPage.tsx", "tool-page", 1],
 ];
 
 describe("landing scope on screen roots", () => {
@@ -63,6 +68,11 @@ const PAGES: Array<[string, string]> = [
   ["Learn module", "features/learn/LearnModulePage.tsx"],
   ["Case desk", "features/learn/cases/CaseDeskRoute.tsx"],
   ["Practice", "features/learn/practice/PracticePage.tsx"],
+  ["Tools index", "features/operate/tools/ToolIndexPage.tsx"],
+  ["Fees", "features/operate/tools/FeePage.tsx"],
+  ["Screening", "features/operate/tools/ScreeningPage.tsx"],
+  ["Value date", "features/operate/tools/ValueDatePage.tsx"],
+  ["STP", "features/operate/tools/StpPage.tsx"],
 ];
 
 describe("landing scope stylesheet reaches each route screen", () => {

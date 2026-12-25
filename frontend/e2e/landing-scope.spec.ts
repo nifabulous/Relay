@@ -25,6 +25,13 @@ const ROUTES: Array<{ path: string; ready: string }> = [
   { path: "/app/learn/practice", ready: ".practice-page h1" },
   { path: "/app/learn/cases/canada-us-supplier", ready: ".learn-page h1" },
   ...MODULE_IDS.map((id) => ({ path: `/app/learn/${id}`, ready: ".lab-content" })),
+  { path: "/app/operate/prepare", ready: ".prepare-payment h1" },
+  { path: "/app/operate/tracking", ready: ".tracking-page h1" },
+  { path: "/app/operate/tools", ready: ".tool-index h1" },
+  { path: "/app/operate/fees", ready: ".fee-page h1" },
+  { path: "/app/operate/screening", ready: ".screening-page h1" },
+  { path: "/app/operate/value-date", ready: ".value-date-page h1" },
+  { path: "/app/operate/stp", ready: ".stp-page h1" },
 ];
 
 /** Text elements inside a scoped root that did not end up in Geist. */

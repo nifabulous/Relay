@@ -5,6 +5,7 @@ import { ValueDateResponseSchema } from "../../../api/schemas";
 import type { ValueDateResponse } from "../../../api/schemas";
 import type { ApiProblem } from "../../../api/problem";
 import { Button } from "../../../design-system/Button";
+import "../../../design-system/landing-scope.css";
 import "./OperateTools.css";
 import { recordActivity } from "../../../lib/persistence/storage";
 
@@ -119,7 +120,7 @@ export function ValueDatePage() {
   const weekDays = result ? getWeekDays(result) : null;
 
   return (
-    <div className="tool-page value-date-page">
+    <div className="surface-landing tool-page value-date-page">
       <nav className="tool-breadcrumb" aria-label="Breadcrumb">
         <span>Operate</span>
         <span aria-hidden="true">/</span>

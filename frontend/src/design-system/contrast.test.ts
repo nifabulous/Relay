@@ -725,6 +725,18 @@ describe("landing scope", () => {
         "learn/cases/ReferenceSheet.css .reference-sheet__overlay",
       ],
     },
+    {
+      name: "operate",
+      files: cssIn("operate"),
+      exempt: [],
+      textless: [
+        // Dots on the value-date calendar.
+        "operate/tools/OperateTools.css .value-date-page__legend-dot--non-business,\n.value-date-page__day--non-business .value-date-page__day-dot",
+        "operate/tools/OperateTools.css .value-date-page__day--settlement .value-date-page__day-dot",
+        // The sticky action bar: the card surface at 94%, holding one button with its own fill.
+        "operate/prepare/PreparePaymentPage.css .prepare-payment__actions",
+      ],
+    },
   ];
 
   describe.each(WORKSPACES)("$name workspace stylesheets", ({ files, exempt, textless = [] }) => {

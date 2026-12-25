@@ -6,6 +6,7 @@ import type { ScreenResponse } from "../../../api/schemas";
 import type { ApiProblem } from "../../../api/problem";
 import { Button } from "../../../design-system/Button";
 import { StatusChip } from "../../../design-system/StatusChip";
+import "../../../design-system/landing-scope.css";
 import "./OperateTools.css";
 import { recordActivity } from "../../../lib/persistence/storage";
 
@@ -50,7 +51,7 @@ export function ScreeningPage() {
   };
 
   return (
-    <div className="tool-page screening-page">
+    <div className="surface-landing tool-page screening-page">
       <nav className="tool-breadcrumb" aria-label="Breadcrumb">
         <span>Operate</span>
         <span aria-hidden="true">/</span>

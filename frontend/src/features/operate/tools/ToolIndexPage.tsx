@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Icon, type IconName } from "../../../design-system/coss/icon";
+import "../../../design-system/landing-scope.css";
 import "./OperateTools.css";
 
 interface ToolEntry {
@@ -44,7 +45,7 @@ const TOOLS: ToolEntry[] = [
 
 export function ToolIndexPage() {
   return (
-    <div className="tool-index">
+    <div className="surface-landing tool-index">
       <div className="tool-index__header">
         <h1>Tools</h1>
         <p className="measure">Practical utilities for payment operations.</p>

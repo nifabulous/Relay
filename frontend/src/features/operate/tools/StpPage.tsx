@@ -7,6 +7,7 @@ import type { ApiProblem } from "../../../api/problem";
 import { Button } from "../../../design-system/Button";
 import { StatusChip } from "../../../design-system/StatusChip";
 import { Pacs008View } from "./Pacs008View";
+import "../../../design-system/landing-scope.css";
 import "./OperateTools.css";
 import { recordActivity } from "../../../lib/persistence/storage";
 
@@ -131,7 +132,7 @@ export function StpPage() {
     "failed" as const;
 
   return (
-    <div className="tool-page stp-page">
+    <div className="surface-landing tool-page stp-page">
       <nav className="tool-breadcrumb" aria-label="Breadcrumb">
         <span>Operate</span>
         <span aria-hidden="true">/</span>
