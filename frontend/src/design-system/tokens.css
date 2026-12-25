@@ -94,6 +94,13 @@
     var(--floating-cluster-min-height) +
     var(--space-3)
   );
+  /* Desktop has no fixed nav, so only the Tutor's availability notice needs
+     room: the offset the cluster sits at, its floor, and a gap. */
+  --desktop-notice-reserve: calc(
+    var(--space-5) +
+    var(--floating-cluster-min-height) +
+    var(--space-3)
+  );
   --topbar-height: 52px;
   --sim-banner-height: 32px;
   --reading-measure: 66ch;

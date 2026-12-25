@@ -293,6 +293,16 @@ function ruleBody(css: string, selector: string): string {
   return match[1];
 }
 
+/** Every rule body whose selector list targets `selector`, media-scoped rules included. */
+function allRuleBodies(css: string, selector: string): string[] {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const target = new RegExp(`${escaped}(?![\\w-])`);
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((match) => target.test(match[1]))
+    .map((match) => match[2]);
+}
+
 /** Resolve `Npx`, a bare number, or `var(--token)` against tokens.css. */
 function resolveNumber(expression: string): number {
   const trimmed = expression.trim();
@@ -315,12 +325,16 @@ function declared(rule: string, property: string): string {
 
 describe("FloatingTutorLauncher — the notice shows its full text", () => {
   it("lets the visible notice wrap instead of clipping it to an ellipsis", () => {
-    const rule = ruleBody(LAUNCHER_CSS, ".tutor-fab__reason");
-    expect(rule).not.toMatch(/white-space:\s*nowrap/);
-    expect(rule).not.toMatch(/text-overflow:\s*ellipsis/);
-    // overflow:hidden existed only to make the ellipsis work; left on, it would
-    // silently clip any line that cannot break.
-    expect(rule).not.toMatch(/overflow:\s*hidden/);
+    // Every rule, so a media-scoped override cannot bring the clipping back.
+    const rules = allRuleBodies(LAUNCHER_CSS, ".tutor-fab__reason");
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      expect(rule).not.toMatch(/white-space:\s*nowrap/);
+      expect(rule).not.toMatch(/text-overflow:\s*ellipsis/);
+      // overflow:hidden existed only to make the ellipsis work; left on, it would
+      // silently clip any line that cannot break.
+      expect(rule).not.toMatch(/overflow:\s*hidden/);
+    }
   });
 
   it("keeps the 320px cap and the viewport cap that make it wrap rather than grow", () => {
@@ -388,5 +402,21 @@ describe("FloatingTutorLauncher — room under the notice on narrow screens", ()
 
     expect(clusterHeight).toBe(106);
     expect(resolveNumber("var(--floating-cluster-min-height)")).toBeGreaterThanOrEqual(clusterHeight);
+  });
+});
+
+describe("FloatingTutorLauncher — room under the notice on desktop", () => {
+  it("reserves space under page content at 1024px and up, only while the notice shows", () => {
+    const start = APP_SHELL_CSS.indexOf("@media (min-width: 1024px)");
+    expect(start).toBeGreaterThan(-1);
+    const desktop = APP_SHELL_CSS.slice(start);
+    expect(ruleBody(desktop, ".app-shell:has(.tutor-fab__reason) .app-shell__main")).toMatch(
+      /padding-bottom:\s*var\(--desktop-notice-reserve\)/,
+    );
+    // The offset the cluster sits at on desktop, its floor, and a gap.
+    const reserve = TOKENS_CSS.match(/--desktop-notice-reserve:\s*calc\(([\s\S]*?)\);/)?.[1] ?? "";
+    expect(reserve).toContain("var(--space-5)");
+    expect(reserve).toContain("var(--floating-cluster-min-height)");
+    expect(reserve).toContain("var(--space-3)");
   });
 });
