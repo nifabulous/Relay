@@ -655,6 +655,168 @@ describe("landing scope", () => {
     });
   });
 
+  // Migrated workspaces. Their stylesheets are read, not described: a colour, surface or pair added to one later
+  // has to be measured here before this passes. The outlet is not scoped, so the page behind the cards still
+  // paints tokens.css's --color-canvas, and .surface-landing sets no background. Page headings sit straight on
+  // it, so the old canvas is a text backdrop as well.
+  const OLD_PALETTES: Record<string, Tokens> = { light: LIGHT, dark: DARK, black: BLACK };
+  const FEATURES = resolve(dirname(fileURLToPath(import.meta.url)), "../features");
+  const cssIn = (dir: string): string[] =>
+    readdirSync(join(FEATURES, dir), { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return cssIn(path);
+      return entry.name.endsWith(".css") ? [path] : [];
+    });
+  const tokenName = (value = "") => /^var\((--[\w-]+)(?:,.*)?\)(?:\s*!important)?$/.exec(value)?.[1];
+  const colourRules = (files: string[]) =>
+    files.flatMap((file) => {
+      const css = readFileSync(join(FEATURES, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+        where: `${file} ${selector.trim()}`,
+        body,
+        color: /(?:^|[;\s])color:\s*([^;]+);/.exec(body)?.[1].trim(),
+        background: /(?:^|[;\s])background(?:-color)?:\s*([^;]+);/.exec(body)?.[1].trim(),
+      }));
+    });
+
+  // Surfaces that hold text. A translucent one is painted over the card surface.
+  const TEXT_SURFACES = [
+    "--color-canvas",
+    "--color-surface",
+    "--color-surface-2",
+    "--color-surface-3",
+    "--color-action-surface",
+    "--color-success-bg",
+    "--color-warning-bg",
+    "--color-danger-bg",
+  ];
+  // Fills with no text on them: progress bars, dividers and status dots.
+  const GRAPHIC_FILLS = ["--color-border", "--color-border-strong", "--color-success", "--color-warning"];
+  // The one text colour made for a single fill. It is unreadable on a surface by design, so it is measured on
+  // the action fill and its states instead of on every surface.
+  const ON_FILL = "--color-on-action";
+  const ACTION_FILLS = ["--color-action", "--color-action-hover", "--color-action-pressed"];
+
+  // `exempt` lists rules WCAG 1.4.3 does not cover: separators drawn as text, inactive controls, and colours
+  // set while the element is empty. `textless` lists backgrounds outside the tokens above that hold no text.
+  const WORKSPACES: Array<{ name: string; files: string[]; exempt: string[]; textless?: string[] }> = [
+    {
+      name: "overview",
+      files: cssIn("overview"),
+      exempt: ["overview/OverviewLaunchpad.css .overview-launchpad__task-meta > span + span::before"],
+    },
+    {
+      name: "explore",
+      // ExplorePage also imports the lab stylesheet.
+      files: [...cssIn("explore"), "learn/labs/LabContent.css"],
+      // A letter with no terms under it: aria-hidden, not a link.
+      exempt: ["explore/ExplorePage.css .glossary-index__letter--disabled"],
+    },
+    {
+      name: "learn",
+      files: cssIn("learn"),
+      exempt: [
+        // Holds its tick only once complete, when the next rule gives it the success fill.
+        "learn/LearnPage.css .lab-completion__indicator",
+        // The arrow between two steps.
+        "learn/components/LabComponents.css .lab-step-indicator__arrow",
+      ],
+      textless: [
+        "learn/cases/CaseDesk.css .case-workflow__step--complete:not(:last-child)::after",
+        "learn/cases/CaseDesk.css .case-workflow__status-mark",
+        "learn/cases/ReferenceSheet.css .reference-sheet__overlay",
+      ],
+    },
+    {
+      name: "operate",
+      files: cssIn("operate"),
+      exempt: [],
+      textless: [
+        "operate/tracking/TrackingPage.css .tracking-timeline__dot span",
+        // Dots on the value-date calendar.
+        "operate/tools/OperateTools.css .value-date-page__legend-dot--non-business,\n.value-date-page__day--non-business .value-date-page__day-dot",
+        "operate/tools/OperateTools.css .value-date-page__day--settlement .value-date-page__day-dot",
+        // The sticky action bar: the card surface at 94%, holding one button with its own fill.
+        "operate/prepare/PreparePaymentPage.css .prepare-payment__actions",
+      ],
+    },
+  ];
+
+  describe.each(WORKSPACES)("$name workspace stylesheets", ({ files, exempt, textless = [] }) => {
+    const rules = colourRules(files);
+
+    it("use only colour tokens this block accounts for", () => {
+      expect(rules.length).toBeGreaterThan(50);
+      const known = [...TEXT_SURFACES, ...GRAPHIC_FILLS, ...ACTION_FILLS];
+      const unaccounted = rules
+        .filter(({ background }) => background && !["none", "transparent", "inherit"].includes(background))
+        .filter(({ where }) => !textless.includes(where))
+        .filter(({ background }) => !known.includes(tokenName(background) ?? ""))
+        .map(({ where, background }) => `${where}: ${background}`);
+      expect(unaccounted).toEqual([]);
+      const literals = rules.filter(({ body }) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body));
+      expect(literals.map(({ where }) => where)).toEqual([]);
+      const selectors = rules.map(({ where }) => where);
+      expect([...exempt, ...textless].filter((where) => !selectors.includes(where))).toEqual([]);
+    });
+
+    it("use only tokens that exist", () => {
+      const names = new Set(rules.flatMap(({ body }) => [...body.matchAll(/var\((--[\w-]+)\s*\)/g)].map((m) => m[1])));
+      const scope = THEMES[0][1];
+      expect([...names].filter((token) => !(token in scope) && !(token in LIGHT)).sort()).toEqual([]);
+    });
+
+    describe.each(THEMES)("%s theme", (name, tokens) => {
+      const backdrops: Array<[string, string]> = [
+        ["the unscoped page canvas", OLD_PALETTES[name]["--color-canvas"]],
+        ...TEXT_SURFACES.map((surface): [string, string] => [
+          surface,
+          composite(tokens[surface], tokens["--color-surface"]),
+        ]),
+      ];
+
+      it("every text colour is at least 4.5:1 on every surface that holds text", () => {
+        const colours = new Set(
+          rules
+            .filter(({ color, where }) => color && color !== "inherit" && !exempt.includes(where))
+            .map(({ color, where }) => tokenName(color) ?? `${where}: ${color}`)
+            .filter((token) => token !== ON_FILL),
+        );
+        expect(colours.size).toBeGreaterThan(2);
+        const failures = [...colours].flatMap((fg) =>
+          backdrops
+            .map(([label, bg]) => ({ pair: `${fg} on ${label}`, ratio: contrastRatio(tokens[fg], bg) }))
+            .filter(({ ratio: value }) => !(value >= 4.5)),
+        );
+        expect(failures).toEqual([]);
+      });
+
+      it("every rule that sets both text and background is at least 4.5:1", () => {
+        const pairs = rules.filter(
+          ({ color, background, where }) => tokenName(color) && tokenName(background) && !exempt.includes(where),
+        );
+        expect(pairs.length).toBeGreaterThan(5);
+        const failures = pairs
+          .map(({ where, color, background }) => ({
+            where,
+            ratio: contrastRatio(
+              tokens[tokenName(color)!],
+              composite(tokens[tokenName(background)!], tokens["--color-surface"]),
+            ),
+          }))
+          .filter(({ ratio: value }) => !(value >= 4.5));
+        expect(failures).toEqual([]);
+      });
+    });
+  });
+
+  it.each(THEMES)("%s theme text on the action fill is at least 4.5:1 in every state", (_name, tokens) => {
+    // Success is a fill for text only on completed step markers.
+    for (const fill of [...ACTION_FILLS, "--color-success"]) {
+      expect(contrastRatio(tokens[ON_FILL], tokens[fill]), fill).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   // Translucent backgrounds (dark --badBg is rgba) paint over the canvas, so measure the composite.
   const PAIRS_OVER_CANVAS: Array<[string, string, number]> = [
     ["--color-danger", "--color-danger-bg", 4.5], // danger notices and alerts

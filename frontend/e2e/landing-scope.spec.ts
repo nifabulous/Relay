@@ -1,0 +1,153 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import { CURRICULUM } from "../src/features/learn/curriculum";
+
+const MODULE_IDS = CURRICULUM.map((module) => module.id);
+
+/**
+ * Every workspace on the landing tokens, checked as rendered. Unit tests read
+ * the stylesheets; this covers what only a browser can answer: the font each
+ * element ends up with, whether the new metrics overflow, and the contrast of
+ * the pairs that actually paint. Add a route here when its workspace migrates.
+ */
+const ROUTES: Array<{ path: string; ready: string }> = [
+  { path: "/app/", ready: ".overview__heading" },
+  { path: "/app/settings", ready: ".settings h1" },
+  { path: "/app/explore", ready: ".explore h1" },
+  { path: "/app/explore/banks", ready: ".bank-directory__table tbody tr" },
+  { path: "/app/explore/banks/CITIUS33XXX", ready: ".bank-route" },
+  { path: "/app/explore/schemes", ready: ".schemes-page h1" },
+  { path: "/app/explore/glossary", ready: ".glossary-entry" },
+  { path: "/app/explore/ssi-quality", ready: ".ssi-quality__table-wrap" },
+  { path: "/app/explore/atlas", ready: ".atlas h1" },
+  { path: "/app/learn", ready: ".learn-curriculum" },
+  { path: "/app/learn/practice", ready: ".practice-page h1" },
+  { path: "/app/learn/cases/canada-us-supplier", ready: ".learn-page h1" },
+  ...MODULE_IDS.map((id) => ({ path: `/app/learn/${id}`, ready: ".lab-content" })),
+  { path: "/app/operate/prepare", ready: ".prepare-payment h1" },
+  { path: "/app/operate/tracking", ready: ".tracking-page h1" },
+  { path: "/app/operate/tools", ready: ".tool-index h1" },
+  { path: "/app/operate/fees", ready: ".fee-page h1" },
+  { path: "/app/operate/screening", ready: ".screening-page h1" },
+  { path: "/app/operate/value-date", ready: ".value-date-page h1" },
+  { path: "/app/operate/stp", ready: ".stp-page h1" },
+];
+
+/** Text elements inside a scoped root that did not end up in Geist. */
+async function textOutsideGeist(scopedRoot: Locator) {
+  return scopedRoot.evaluate((root) => {
+    const offenders = new Set<string>();
+    for (const element of [root, ...root.querySelectorAll("*")]) {
+      const hasText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+      if (!hasText || element.closest("svg")) continue;
+      const family = getComputedStyle(element).fontFamily;
+      if (!/^"?Geist/.test(family)) offenders.add(`${element.tagName.toLowerCase()}.${element.className}: ${family}`);
+    }
+    return [...offenders];
+  });
+}
+
+async function expectContrastInEveryTheme(page: Page, selector: string) {
+  for (const theme of ["light", "dark", "black"]) {
+    await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+    const { violations, passes } = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast"]).analyze();
+    const failing = violations.flatMap(({ nodes }) =>
+      nodes.map(({ target, any }) => `${target.join(" ")}: ${any[0]?.data?.contrastRatio}`),
+    );
+    expect(failing, theme).toEqual([]);
+    expect(passes.length, `${theme}: axe measured nothing in ${selector}`).toBeGreaterThan(0);
+  }
+}
+
+test.describe("Landing scope, as rendered", () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "sets its own viewports and themes, so one project covers it");
+    // Complete every module, so no lab is locked behind another.
+    await page.addInitScript((completedModuleIds) => {
+      localStorage.setItem("relay:progress", JSON.stringify({ schemaVersion: 1, completedModuleIds }));
+      localStorage.setItem("relay:legacy-imported", "1");
+    }, MODULE_IDS);
+  });
+
+  for (const { path, ready } of ROUTES) {
+    test(`${path} uses Geist and does not overflow at 390px or 1440px`, async ({ page }) => {
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await expect(page.locator(ready).first()).toBeVisible();
+        expect(await textOutsideGeist(page.locator("main .surface-landing")), `${width}px`).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `${width}px`).toBeLessThanOrEqual(0);
+      }
+    });
+
+    test(`${path} meets AA contrast in light, dark and black`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      await expect(page.locator(ready).first()).toBeVisible();
+      await expectContrastInEveryTheme(page, "main");
+    });
+  }
+
+  // The checks above read the declared family. This one asks which font files the browser painted with, so a
+  // missing or renamed web font cannot hide behind a fallback. It needs the network: the faces are on Google Fonts.
+  test("text is painted with the Geist web fonts, not a fallback", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "reads painted fonts through the Chrome DevTools Protocol");
+    await page.goto("/app/explore/ssi-quality");
+    await expect(page.locator(".ssi-quality strong.mono").first()).toBeVisible();
+    await page.evaluate(() =>
+      Promise.all(["400 16px Geist", '400 16px "Geist Mono"', '700 16px "Geist Mono"'].map((font) => document.fonts.load(font))),
+    );
+    const client = await page.context().newCDPSession(page);
+    await client.send("DOM.enable");
+    await client.send("CSS.enable");
+    const { root } = await client.send("DOM.getDocument");
+    for (const [selector, family] of [
+      [".ssi-quality p.measure", "Geist"],
+      [".ssi-quality strong.mono", "Geist Mono"],
+    ]) {
+      const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
+      expect(fonts.map(({ familyName, isCustomFont }) => ({ familyName, isCustomFont })), selector).toEqual([
+        { familyName: family, isCustomFont: true },
+      ]);
+    }
+  });
+
+  test("the Prepare route preview keeps every word whole", async ({ page }) => {
+    for (const width of [390, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/app/operate/prepare");
+      const preview = page.locator(".prepare-payment__route-preview");
+      await expect(preview).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const split = await preview.evaluate((element) => {
+        const words: string[] = [];
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const match of node.textContent!.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) words.push(match[0]);
+          }
+        }
+        return words;
+      });
+      expect(split, `${width}px`).toEqual([]);
+    }
+  });
+
+  // Select popups render on <body>, outside the page root and outside <main>.
+  test("an open select popup matches the page it belongs to", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/app/explore/ssi-quality");
+    await page.getByRole("combobox").first().click();
+    const popup = page.locator(".relay-select__popup");
+    await expect(popup.getByRole("option").first()).toBeVisible();
+    expect(await textOutsideGeist(popup)).toEqual([]);
+    await expectContrastInEveryTheme(page, ".relay-select__popup");
+  });
+});

@@ -15,6 +15,7 @@ import { selectDominantCase } from "./cases/selectDominantCase";
 import { loadPracticeState, dueReviews, practicedToday, displayStreak, dayKey, dayScore } from "./practice/practiceStore";
 import { LearnCaseLaunchpad, LearnSecondaryCases } from "./LearnCaseLaunchpad";
 import { Icon } from "../../design-system/coss/icon";
+import "../../design-system/landing-scope.css";
 import "./LearnPage.css";
 
 export function LearnIndexPage() {
@@ -42,7 +43,7 @@ export function LearnIndexPage() {
   const isComplete = useCallback((id: string) => completed.includes(id), [completed]);
 
   return (
-    <div className="learn-page">
+    <div className="surface-landing learn-page">
       <div className="learn-page__header">
         <h1>Learn</h1>
         <p className="measure">Guided modules covering the full cross-border payment lifecycle.</p>

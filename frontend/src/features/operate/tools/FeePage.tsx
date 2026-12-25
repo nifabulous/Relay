@@ -5,6 +5,7 @@ import { FeeSimulateResponseSchema } from "../../../api/schemas";
 import type { FeeSimulateResponse } from "../../../api/schemas";
 import type { ApiProblem } from "../../../api/problem";
 import { Button } from "../../../design-system/Button";
+import "../../../design-system/landing-scope.css";
 import "./OperateTools.css";
 import { recordActivity } from "../../../lib/persistence/storage";
 
@@ -38,7 +39,7 @@ export function FeePage() {
   const error = mutation.error as ApiProblem | null;
 
   return (
-    <div className="tool-page fee-page">
+    <div className="surface-landing tool-page fee-page">
       <nav className="tool-breadcrumb" aria-label="Breadcrumb">
         <span>Operate</span>
         <span aria-hidden="true">/</span>

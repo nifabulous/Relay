@@ -14,6 +14,7 @@
 import { useParams, Link } from "react-router-dom";
 import { getCaseById } from "./caseCatalog";
 import { CaseDesk } from "./CaseDesk";
+import "../../../design-system/landing-scope.css";
 import "../LearnPage.css";
 
 export function CaseDeskRoute() {
@@ -22,7 +23,7 @@ export function CaseDeskRoute() {
 
   if (!match) {
     return (
-      <div className="learn-page">
+      <div className="surface-landing learn-page">
         <nav className="learn-breadcrumb" aria-label="Breadcrumb">
           <Link to="/learn">Learn</Link>
           <span aria-hidden="true">/</span>
@@ -43,7 +44,7 @@ export function CaseDeskRoute() {
   }
 
   return (
-    <div className="learn-page">
+    <div className="surface-landing learn-page">
       <nav className="learn-breadcrumb" aria-label="Breadcrumb">
         <Link to="/learn">Learn</Link>
         <span aria-hidden="true">/</span>
