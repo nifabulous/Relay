@@ -34,7 +34,6 @@
 
 .lab-exercise__title {
   font-size: var(--text-base);
-  font-weight: 600;
   color: var(--color-ink-strong);
 }
 

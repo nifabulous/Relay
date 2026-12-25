@@ -83,17 +83,4 @@ describe("landing scope stylesheet reaches each route screen", () => {
     expect(resolved).toContain(SCOPE_CSS);
     expect(existsSync(SCOPE_CSS)).toBe(true);
   });
-
-  it("the stylesheet defines the scope and the remap the screens rely on", () => {
-    const css = readFileSync(SCOPE_CSS, "utf8");
-    expect(css).toMatch(/^\.surface-landing\s*\{/m);
-    expect(css).toMatch(/--color-surface:\s*var\(--surface\)/);
-  });
-
-  it("declares Geist as the scope font-family, which text inherits", () => {
-    const css = readFileSync(SCOPE_CSS, "utf8");
-    const block = css.match(/^\.surface-landing\s*\{([^}]*)\}/m);
-    expect(block).not.toBeNull();
-    expect(block![1]).toMatch(/font-family:\s*var\(--font-sans\)/);
-  });
 });

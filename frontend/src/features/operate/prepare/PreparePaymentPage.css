@@ -734,7 +734,6 @@
 
 .prepare-payment__route h3 {
   font-size: var(--text-sm);
-  font-weight: 600;
   margin-bottom: var(--space-2);
 }
 

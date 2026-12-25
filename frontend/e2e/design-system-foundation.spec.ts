@@ -106,7 +106,7 @@ test("preserves Relay base styles without Tailwind Preflight", async ({ page }) 
     };
   });
 
-  expect(styles.headingFont).toContain("Instrument Sans");
+  expect(styles.headingFont).toMatch(/^"?Geist/);
   expect(styles.headingSize).toBe("36px");
   expect(styles.listStyle).not.toBe("none");
   expect(styles.buttonBorderWidth).not.toBe("0px");
@@ -159,7 +159,7 @@ test("resolves Coss semantic aliases with readable light and dark contrast", asy
   }
 });
 
-/** The colour a token paints inside `selector`, which may be in the landing scope and so differ from :root. */
+/** The colour a token paints inside `selector`. */
 async function tokenColour(page: Page, selector: string, token: string) {
   return page.locator(selector).first().evaluate((element, name) => {
     const probe = document.createElement("span");
@@ -254,7 +254,7 @@ test("uses an opaque tokenized surface for the tutor dialog", async ({ page }) =
   });
 
   expect(styles.background).toBe("rgb(255, 255, 255)");
-  expect(styles.borderColor).toBe("rgb(102, 112, 133)");
+  expect(styles.borderColor).toBe(await tokenColour(page, ".tutor-fab-cluster", "--color-floating-border"));
   expect(styles.boxShadow).not.toBe("none");
 });
 

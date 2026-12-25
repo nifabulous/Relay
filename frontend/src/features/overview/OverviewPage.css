@@ -110,7 +110,6 @@
 .overview__action-title {
   margin: 0;
   font-size: var(--text-2xl);
-  font-weight: 700;
   letter-spacing: var(--tracking-tighter);
   line-height: var(--leading-tight);
   color: var(--color-ink-strong);

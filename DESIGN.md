@@ -9,40 +9,40 @@ display **Simulation — not a real payment**.
 
 ## Adoption status
 
-This document was rewritten on 2026-10-01. The new language is adopted surface by surface. Until a
-surface migrates, its current values stay authoritative.
+Rewritten on 2026-10-01 and adopted surface by surface. The last step, moving the `/app` tokens, landed
+on 2026-12-25. The landing page and the app both follow this document. The legacy `/learn` and `/ui`
+pages (`app/static/`) are being replaced by the app and keep their own styles.
 
-| Surface | System in force | Source of values |
-|---|---|---|
-| Landing page `/` (Phase 1) | This document | `frontend/src/landing/client/styles/tokens.css` (values defined below) |
-| Route showpiece in Prepare, Tracking, Atlas (Phase 2) | This document once shipped | Landing tokens shared through `design-system/` |
-| App workspaces `/app` (Phase 3) | Previous system until migrated | `frontend/src/design-system/tokens.css` (Instrument Sans, IBM Plex Mono, `#3157D5`) |
+| Surface | Source of values |
+|---|---|
+| Landing page `/` | `frontend/src/landing/client/styles/tokens.css` |
+| App `/app`: shell, Tutor and every workspace | `frontend/src/design-system/tokens.css` |
 
-**Two kinds of rule.**
+The two files hold one palette. They are separate because the landing page is its own bundle and must
+not load app code. `frontend/src/design-system/palette.test.ts` fails if they differ in any theme, so
+change a colour in both.
 
-- Rules marked **(new system)** apply only to surfaces that have migrated: the landing page now, the
-  others by phase. This covers all of **Visual foundations** and **Surfaces**, and the marked rules in
-  **Route signature**, **Content** and **Responsive and accessibility**.
-- Every other rule applies to every surface now: the principles except 1 and 6, status, accessibility,
-  the application hierarchy, the component contract, anti-template constraints and floating surfaces.
+**What the app keeps of its own.** It is a dense working tool, not a landing page, so it differs in
+three ways, all defined in its `tokens.css`:
 
-Until a workspace migrates, it follows **Appendix A**. New work inside that workspace matches
-Appendix A, not the new system, so one screen never mixes the two. When Phase 3 migrates `tokens.css`,
-it becomes the single authoritative source again; this table, Appendix A and `contrast.test.ts` change
-in the same commit.
+- **Type sizes** run from 12 to 36px (`--text-xs` to `--text-3xl`), not the landing page's display sizes.
+- **Radii:** buttons use 10px, inputs and other controls 8px, and bounded regions 12px. Regions are
+  rounded panels, not the landing page's square cells.
+- **Rails, full-bleed rules and faint cells** belong to the landing page. In the app, the lines are the
+  borders of its panels.
 
 Specification: [Relay landing page and visual language](docs/superpowers/specs/2026-10-01-relay-landing-and-visual-language-design.md).
 
 ## Principles
 
-1. **Structure is visible (new system).** Hairline rails, rules and cells organise the page. The lines are real
+1. **Structure is visible.** Hairline rails, rules and cells organise the page. The lines are real
    borders of real boxes, never decoration laid over content.
 2. **The route is the visual signature.** Payments move along lines: the page's own lines, a route
    diagram, an arc on the globe.
 3. **One screen, one dominant action.**
 4. **Dense information is grouped, not decorated.**
 5. **Status is expressed with text, icon and colour, never colour alone.**
-6. **Every number is true (new system).** Facts about Relay come from repository data, never typed by
+6. **Every number is true.** Facts about Relay come from repository data, never typed by
    hand. Demonstration values are labelled as fictional or illustrative.
 7. **Guidance appears at the moment of use** and never blocks experienced users.
 8. **Desktop and mobile are equal product surfaces.**
@@ -57,8 +57,7 @@ Specification: [Relay landing page and visual language](docs/superpowers/specs/2
   self-hosted from `@fontsource/geist` and `@fontsource/geist-mono`. The `geist` npm package targets
   Next.js and ships no Latin subset, so it is not used.
 - **Loading:** self-host woff2 with a Latin subset, `font-display: swap` and metric-compatible fallbacks.
-  The app's current fonts load from Google Fonts in `frontend/index.html`; Phase 3 replaces that with
-  self-hosting.
+  The app still loads Geist from Google Fonts in `frontend/index.html`; self-hosting it is the next change.
 - **Weights:** headings use 500. Body uses 400. Semibold 600 is for the wordmark and rare emphasis only.
 - **Mono:** disable ligatures. Use tabular numerals in any aligned numeric column.
 - **Form controls** stay at 16px or larger on mobile.
@@ -168,7 +167,7 @@ still reads against a dark canvas.
 
 ### Dark and black themes
 
-The new system ships three themes, matching the app's preference values. `black` is the OLED variant:
+Relay ships three themes, matching the app's preference values. `black` is the OLED variant:
 it has its own surfaces and lines (below), takes every other value from dark, and answers any binary
 question as dark. Its selector block, `:root[data-theme="black"]`, is self-contained: it repeats every
 dark value it uses. That way it renders correctly when the OS is set to light, where the dark media
@@ -255,10 +254,9 @@ use a fill or the `n200` boundary plus a text label. Do not restate this as blan
 borders.
 
 **Themes in the app.** `tokens.css` ships light, `dark` and `black` (OLED) themes. `theme.ts` answers
-binary questions about `black` as dark while it paints from its own palette. Until Phase 3, those
-themes keep their current values; Phase 3 migrates them to the values in **Dark and black themes**.
-Any surface that depends on a canvas-to-surface step must be checked in `black`, where that step is
-narrowest.
+binary questions about `black` as dark while it paints from its own palette, with the values in **Dark
+and black themes**. The step from canvas to surface is small in both, so the hairline is what separates
+a panel from the page. Never rely on the step alone, and check it in `black`, where it is narrowest.
 
 ### Lines system
 
@@ -356,7 +354,7 @@ Every component defines:
 The payment route is Relay's primary visual signature. It uses a continuous directional path,
 institution nodes, explicit currency and amount, and stepped or moving payment state.
 
-- **Lines (new system).** On persuade surfaces the route runs along the page's own grid lines and turns at
+- **Lines.** On persuade surfaces the route runs along the page's own grid lines and turns at
   intersections. Nodes are 14px squares in primary, filled when reached.
 - **Motion.** Desktop may animate state changes using transform, opacity and stroke-dashoffset.
   Reduced-motion mode uses equivalent stepped states without travel animation.
@@ -365,7 +363,7 @@ institution nodes, explicit currency and amount, and stepped or moving payment s
 - **Screen readers** receive a concise origin, intermediary, beneficiary, currency, amount and outcome
   summary.
 - **Failures.** Reject and incomplete paths explain where movement stopped and why.
-- **Demonstrations (new system).** Demonstration routes on persuade surfaces use only fictional
+- **Demonstrations.** Demonstration routes on persuade surfaces use only fictional
   institutions: Harborline Bank (Lagos), Meridian Clearing (London) and Northstar Bank (UK). Real bank
   names do not appear there. The app's labs may name real correspondent banks as reference data, for
   teaching.
@@ -378,7 +376,7 @@ institution nodes, explicit currency and amount, and stepped or moving payment s
 - **Errors** state what happened, what remains safe and what the user can do next.
 - **Empty states** provide context and one relevant action.
 - **In-progress labels** use "…".
-- **Numbers (new system)** that describe Relay come from generated data with a drift test. A number with no source
+- **Numbers** that describe Relay come from generated data with a drift test. A number with no source
   is removed, not estimated. Demonstration values (a fictional payment, its timestamps, an example IBAN)
   are allowed when the page presents them as fictional or illustrative.
 - **Links** point at something that exists. Do not show controls for features Relay does not have, such
@@ -397,9 +395,8 @@ institution nodes, explicit currency and amount, and stepped or moving payment s
 - **Labels:** preserve visible labels when fields contain values.
 - **Keyboard and structure:** provide complete keyboard operation, logical focus order, landmarks,
   headings, live regions and focus trapping where appropriate. Tabs follow the WAI-ARIA tabs pattern.
-- **Focus (new system):** a 2px outline in the theme's accent token (primary 600 in light, primary 400
-  in dark and black) with a 2px offset. App workspaces keep their current focus style
-  (`frontend/src/design-system/global.css`) until they migrate.
+- **Focus:** a 2px outline in the theme's accent token (primary 600 in light, primary 400 in dark and
+  black) with a 2px offset.
 - **Motion:** respect `prefers-reduced-motion`.
 - **Visited links** have a distinguishable state.
 
@@ -427,8 +424,8 @@ mechanism.** In light mode the step is a shadow. In dark mode the step is a ligh
 shadow works by being darker than its backdrop: on the dark canvas the shadow colour is around five times
 lighter and reads as a smudge or as nothing. One rule, two correct expressions. This is not a licence for
 decorative shadows; the rule in **Spacing and shape** still holds for every surface that is not floating.
-The app's floating tutor surfaces use `--color-floating-border` from `tokens.css`, which clears 3:1
-against their light and dark surfaces.
+The app's floating tutor surfaces use `--color-floating-border` from `tokens.css`, neutral `n500` in every
+theme. It clears 3:1 against the canvas, surface and tint of all three.
 
 **Specify what a floating surface obscures.** An open panel covers content, and which content is a design
 decision, not an accident of z-index:
@@ -448,45 +445,3 @@ that statement at exactly the moment it matters most.
   this system, Phase 1.
 - [Relay UI rebuild design](docs/superpowers/specs/2026-07-17-relay-ui-rebuild-design.md): product
   journeys, application architecture, state matrix, migration strategy and testing gates.
-
-## Appendix A: app workspaces until Phase 3
-
-Until Phase 3 migrates them, the `/app` workspaces keep the visual foundations below. These are the
-foundations this document carried before the 2026-10-01 rewrite. `frontend/src/design-system/tokens.css`
-is the authoritative source for them; it also defines hover, pressed, surface and border variants and
-the `-bg` and `-border` companions for each semantic colour. Change values there, then mirror them here.
-
-| Token | Value | Use |
-|---|---|---|
-| `--color-action` | `#3157D5` | Primary actions, selected navigation, links, progress |
-| `--color-ink-strong` | `#16233D` | Strong emphasis and primary text |
-| `--color-ink` | `#2D3A52` | Body text |
-| `--color-canvas` | `#F6F8FC` | Application background |
-| `--color-surface` | `#FFFFFF` | Navigation, panels, data regions |
-| `--color-border` | `#DCE2EB` | Structural boundaries |
-| `--color-border-strong` | `#C4CDD9` | Boundaries that must stay perceivable on canvas |
-| `--color-floating-border` | `#667085` light / `#6E82AD` dark | 3:1+ boundary for floating tutor surfaces |
-| `--color-ink-muted` | `#586273` | Secondary text |
-| `--color-success` | `#0E5C44` | Passed and proceed states |
-| `--color-warning` | `#9A5A0C` | Needs-attention and review states |
-| `--color-danger` | `#9E2B34` | Failed, stop and destructive states |
-
-- **Do not revert the semantic values.** The four semantic values above are deliberately darker than the
-  original palette (`#68748A`, `#16825D`, `#C87B16`, `#C8424D`), which did not clear WCAG 2.2 AA against
-  their own `-bg` surfaces. `tokens.css` records the measured ratio for each.
-- **Semantic colours** are used only with an explicit label and icon.
-- **Contrast, measured 2026-08-14.** All text pairings meet WCAG 2.2 AA. Ordinary structural borders are
-  intentionally lighter: `--color-border` measures 1.23:1 and `--color-border-strong` 1.51:1 against the
-  canvas. The floating tutor surfaces use `--color-floating-border`, which clears 3:1 against their light
-  and dark surfaces. Do not restate this as blanket AA compliance.
-- **Themes.** `tokens.css` defines light, `dark` and `black` (`--color-canvas: #000000`,
-  `--color-surface: #18181b`). In `dark` and `black`, ordinary borders match the light theme's perceptual
-  weight.
-- **Typography.** Instrument Sans for interface, headings, controls and learning content. IBM Plex Mono
-  for IBANs, BICs, UETRs, account identifiers, raw messages, code and comparison amounts. Both currently
-  load from Google Fonts (`frontend/index.html`). Monospace ligatures off; tabular numerals in aligned
-  numeric columns.
-- **Spacing and shape.** A 4px base scale: 4, 8, 12, 16, 24, 32, 48 and 64px. Controls use an 8px radius;
-  bounded work regions use 10–12px; status chips use a full radius. Nested radii equal the outer radius
-  minus the inset gap. Thin structural borders and no decorative shadows. Related items group tightly,
-  and distinct sections are separated by a larger spacing step.

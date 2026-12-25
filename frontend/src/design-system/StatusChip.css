@@ -3,7 +3,11 @@
   align-items: center;
   gap: var(--space-1);
   padding: 2px var(--space-2);
+  /* Every status sits on the plain surface. The text and icon carry the colour. */
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-full);
+  font-family: var(--font-ui);
   font-size: var(--text-xs);
   font-weight: 500;
   line-height: 1.4;
@@ -24,7 +28,6 @@
 }
 
 .status-chip--success {
-  background: var(--color-success-bg);
   color: var(--color-success);
 }
 
@@ -34,7 +37,6 @@
 }
 
 .status-chip--warning {
-  background: var(--color-warning-bg);
   color: var(--color-warning);
 }
 
@@ -44,7 +46,6 @@
 }
 
 .status-chip--danger {
-  background: var(--color-danger-bg);
   color: var(--color-danger);
 }
 
@@ -54,7 +55,6 @@
 }
 
 .status-chip--muted {
-  background: var(--color-surface-3);
   color: var(--color-ink-muted);
 }
 
@@ -70,8 +70,7 @@
  * the label so meaning never depends on colour alone.
  */
 .status-chip--action {
-  background: var(--color-action-surface);
-  color: var(--color-action);
+  color: var(--color-action-hover);
 }
 
 .status-chip--action .status-chip__icon {
