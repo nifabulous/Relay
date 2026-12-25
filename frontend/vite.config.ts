@@ -96,6 +96,9 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       // Maps are uploaded privately, then removed from the public output.
       sourcemap: canUploadSourceMaps ? "hidden" : false,
+      // Never embed a font in the CSS. Vite inlines files under 4KB, which put 16 rarely used subsets (Cyrillic,
+      // Vietnamese) into the stylesheet every page loads. As files, the browser fetches only the ones it needs.
+      assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     },
     server: {
       proxy: {

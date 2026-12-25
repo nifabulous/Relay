@@ -23,7 +23,6 @@ import { SCHEME_TAB_ORDER, DEFAULT_SCHEME_TAB_ID } from "./schemeCatalog";
 import { buildSchemeContext } from "../tutor/tutorContext";
 import { usePublishTutorContext } from "../tutor/tutorSurfaceStore";
 import { Icon } from "../../design-system/coss/icon";
-import "../../design-system/landing-scope.css";
 import "./ExplorePage.css";
 import "../learn/labs/LabContent.css";
 
@@ -32,7 +31,7 @@ export function ExplorePage() {
   const query = searchParams.get("q") ?? "";
 
   return (
-    <div className="surface-landing explore">
+    <div className="explore">
       <div className="explore__header">
         <h1>Explore</h1>
         <p className="measure">Search banks by name or BIC, corridors, payment schemes, glossary terms, lessons, and tools.</p>
@@ -184,7 +183,7 @@ export function BankDirectoryPage() {
   const directoryEnd = Math.min(currentDirectoryPage * directoryPageSize, rowCount);
 
   return (
-    <div className="surface-landing explore bank-directory">
+    <div className="explore bank-directory">
       <div className="explore__header">
         <h1>Bank directory</h1>
         <p className="measure">Browse the complete routing directory by market and capability.</p>
@@ -529,7 +528,7 @@ export function SchemesPage() {
   );
 
   return (
-    <div className="surface-landing explore schemes-page">
+    <div className="explore schemes-page">
       <div className="explore__header">
         <h1>Payment Schemes</h1>
         <p className="measure">Compare domestic payment rails by speed, cost, and limits. Educational reference — always check the operator's current rules.</p>
@@ -663,7 +662,7 @@ export function GlossaryPage() {
   };
 
   return (
-    <div className="surface-landing explore glossary-page">
+    <div className="explore glossary-page">
       <div className="explore__header">
         <h1>Glossary</h1>
         <p className="measure">Definitions for cross-border payment terms.</p>

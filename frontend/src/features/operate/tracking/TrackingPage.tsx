@@ -14,7 +14,6 @@ import { PaymentTimeline } from "./PaymentTimeline";
 import { trackingRouteStops } from "./trackingRoute";
 import { buildTrackingContext } from "../../tutor/tutorContext";
 import { usePublishTutorContext } from "../../tutor/tutorSurfaceStore";
-import "../../../design-system/landing-scope.css";
 import "./TrackingPage.css";
 import "../tools/OperateTools.css";
 import { recordActivity } from "../../../lib/persistence/storage";
@@ -159,7 +158,7 @@ export function TrackingPage() {
   );
 
   return (
-    <div className="surface-landing tracking-page">
+    <div className="tracking-page">
       <h1>Payment Tracking</h1>
       <p className="measure">Follow a payment across its lifecycle by UETR (Unique End-to-End Transaction Reference).</p>
 

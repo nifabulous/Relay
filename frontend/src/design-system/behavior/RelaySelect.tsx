@@ -48,8 +48,7 @@ export function RelaySelect({
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner sideOffset={6} className="relay-select__positioner">
-          {/* Portalled to <body>, so the page root's landing scope does not reach it. */}
-          <Select.Popup className="surface-landing relay-select__popup">
+          <Select.Popup className="relay-select__popup">
             <Select.List>
               {options.map((option) => (
                 <Select.Item key={option.value} value={option.value} className="relay-select__item">

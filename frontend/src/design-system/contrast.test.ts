@@ -202,7 +202,7 @@ describe("WCAG 2.2 AA contrast for semantic tokens", () => {
       "--color-action-border": "#d8deff",
       "--color-on-action": "#ffffff",
       "--color-on-danger": "#ffffff",
-      "--color-danger-hover": "#ce0045",
+      "--color-danger-hover": "#a80038",
       "--color-action-fill": "#533afd",
       "--color-action-fill-hover": "#472cdd",
       "--color-on-action-fill": "#ffffff",
@@ -329,6 +329,13 @@ describe("dark palette selector structure", () => {
   });
 });
 
+describe("hover states", () => {
+  // The landing page has no destructive action, so its palette has no step for one.
+  it.each(THEMES)("%s theme destructive button changes on hover", (_name, tokens) => {
+    expect(ratio(tokens, "--color-danger-hover", "--color-danger")).toBeGreaterThan(1.2);
+  });
+});
+
 describe("Coss token bridge", () => {
   it("maps semantic aliases to Relay tokens without hard-coded theme values", () => {
     expect(CSS).toContain("--background: var(--color-canvas);");
@@ -440,6 +447,7 @@ describe("text pairs in every theme", () => {
     ["--color-action-hover", "--color-surface", 4.5],
     ["--color-on-action", "--color-action", 4.5], // fills
     ["--color-on-danger", "--color-danger", 4.5],
+    ["--color-on-danger", "--color-danger-hover", 4.5],
     ["--color-success", "--color-success-bg", 4.5],
     ["--color-warning", "--color-warning-bg", 4.5],
     ["--color-danger", "--color-surface", 4.5],

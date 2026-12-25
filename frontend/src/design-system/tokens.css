@@ -18,7 +18,7 @@
   --color-action-border: #d8deff;
   --color-on-action: #ffffff;    /* text on an action or status fill */
   --color-on-danger: #ffffff;
-  --color-danger-hover: #ce0045;
+  --color-danger-hover: #a80038;
 
   /* The primary button. Its fill is the brand colour in every theme. */
   --color-action-fill: #533afd;
@@ -193,7 +193,7 @@
     --color-action-border: rgba(149, 160, 255, .32);
     --color-on-action: #0a1322;
     --color-on-danger: #0a1322;
-    --color-danger-hover: #ff6b8b;
+    --color-danger-hover: #ff8fa7;
 
     --color-action-fill-hover: #6b52ff;
     --shade-action-fill: inset 0 -6px 12px rgba(0, 0, 0, .28), 0 0 0 1px rgba(149, 160, 255, .22);
@@ -242,7 +242,7 @@
   --color-action-border: rgba(149, 160, 255, .32);
   --color-on-action: #0a1322;
   --color-on-danger: #0a1322;
-  --color-danger-hover: #ff6b8b;
+  --color-danger-hover: #ff8fa7;
 
   --color-action-fill-hover: #6b52ff;
   --shade-action-fill: inset 0 -6px 12px rgba(0, 0, 0, .28), 0 0 0 1px rgba(149, 160, 255, .22);
@@ -290,7 +290,7 @@
   --color-action-border: rgba(149, 160, 255, .32);
   --color-on-action: #0b0b0f;
   --color-on-danger: #0b0b0f;
-  --color-danger-hover: #ff6b8b;
+  --color-danger-hover: #ff8fa7;
 
   --color-action-fill-hover: #6b52ff;
   --shade-action-fill: inset 0 -6px 12px rgba(0, 0, 0, .28), 0 0 0 1px rgba(149, 160, 255, .22);

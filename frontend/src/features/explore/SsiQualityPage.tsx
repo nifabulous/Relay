@@ -8,7 +8,6 @@ import type { ApiProblem } from "../../api/problem";
 import { AsyncRegion } from "../../design-system/AsyncRegion";
 import { RelaySelect } from "../../design-system/behavior/RelaySelect";
 import { format } from "./atlas/formatters";
-import "../../design-system/landing-scope.css";
 import "./SsiQualityPage.css";
 
 const STALE_OPTIONS = [90, 180, 365];
@@ -249,7 +248,7 @@ export function SsiQualityPage() {
   const data = quality.data;
 
   return (
-    <div className="surface-landing explore ssi-quality">
+    <div className="explore ssi-quality">
       <header className="explore__header ssi-quality__header">
         <p className="ssi-quality__eyebrow">Explore / Data quality</p>
         <h1>SSI data quality</h1>

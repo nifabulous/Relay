@@ -56,8 +56,10 @@ Specification: [Relay landing page and visual language](docs/superpowers/specs/2
   UETRs, account identifiers, raw messages, code, labels and aligned amounts. Both are SIL OFL 1.1,
   self-hosted from `@fontsource/geist` and `@fontsource/geist-mono`. The `geist` npm package targets
   Next.js and ships no Latin subset, so it is not used.
-- **Loading:** self-host woff2 with a Latin subset, `font-display: swap` and metric-compatible fallbacks.
-  The app still loads Geist from Google Fonts in `frontend/index.html`; self-hosting it is the next change.
+- **Loading:** self-hosted woff2, `font-display: swap` and metric-compatible fallbacks. Neither the
+  landing page nor the app requests a font from another origin. The landing page loads the Latin subset.
+  The app loads every subset by character range, because bank names use Turkish, Czech and Polish letters
+  (`frontend/src/design-system/fonts.css`).
 - **Weights:** headings use 500. Body uses 400. Semibold 600 is for the wordmark and rare emphasis only.
 - **Mono:** disable ligatures. Use tabular numerals in any aligned numeric column.
 - **Form controls** stay at 16px or larger on mobile.

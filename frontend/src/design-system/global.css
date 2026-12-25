@@ -5,9 +5,9 @@
  * no emoji as interface icons, no colored card edges.
  */
 
-/* Typography: Geist (UI) + Geist Mono (identifiers and code), loaded in index.html. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme) reference;
+@import "./fonts.css";
 @import "./tokens.css";
 @import "./coss-theme.css";
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
