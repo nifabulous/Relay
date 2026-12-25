@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 
 import { contrastRatio, luminance } from "../test/contrast";
+import { cssRules, tokensRead } from "../test/css";
 
 /**
  * WCAG 2.2 AA contrast verification for semantic color tokens.
@@ -413,7 +414,6 @@ describe("landing scope", () => {
     ".status-chip--danger",
     ".status-chip--muted",
     ".status-chip--action",
-    ".status-chip .status-chip__icon",
   ];
 
   it.each(SCOPED_SELECTORS)("scopes %s under .surface-landing", (selector) => {
@@ -669,15 +669,18 @@ describe("landing scope", () => {
     });
   const tokenName = (value = "") => /^var\((--[\w-]+)(?:,.*)?\)(?:\s*!important)?$/.exec(value)?.[1];
   const colourRules = (files: string[]) =>
-    files.flatMap((file) => {
-      const css = readFileSync(join(FEATURES, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-      return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
-        where: `${file} ${selector.trim()}`,
-        body,
-        color: /(?:^|[;\s])color:\s*([^;]+);/.exec(body)?.[1].trim(),
-        background: /(?:^|[;\s])background(?:-color)?:\s*([^;]+);/.exec(body)?.[1].trim(),
-      }));
-    });
+    files.flatMap((file) =>
+      cssRules(readFileSync(join(FEATURES, file), "utf8")).map(({ selector, within, declarations }) => ({
+        where: [file, ...within, selector].join(" "),
+        values: Object.values(declarations).join("; "),
+        color: declarations.color,
+        background: declarations["background-color"] ?? declarations.background,
+      })),
+    );
+
+  // Rules whose tokens reach every page in every theme: the document root, and the landing scope on each page root.
+  // A theme block may only redefine these, which the palette tests above check.
+  const GLOBAL_SCOPE = /^(?::root|\.surface-landing)$/;
 
   // Surfaces that hold text. A translucent one is painted over the card surface.
   const TEXT_SURFACES = [
@@ -722,7 +725,7 @@ describe("landing scope", () => {
         "learn/components/LabComponents.css .lab-step-indicator__arrow",
       ],
       textless: [
-        "learn/cases/CaseDesk.css .case-workflow__step--complete:not(:last-child)::after",
+        "learn/cases/CaseDesk.css @media (min-width: 1024px) .case-workflow__step--complete:not(:last-child)::after",
         "learn/cases/CaseDesk.css .case-workflow__status-mark",
         "learn/cases/ReferenceSheet.css .reference-sheet__overlay",
       ],
@@ -737,7 +740,7 @@ describe("landing scope", () => {
         "operate/tools/OperateTools.css .value-date-page__legend-dot--non-business,\n.value-date-page__day--non-business .value-date-page__day-dot",
         "operate/tools/OperateTools.css .value-date-page__day--settlement .value-date-page__day-dot",
         // The sticky action bar: the card surface at 94%, holding one button with its own fill.
-        "operate/prepare/PreparePaymentPage.css .prepare-payment__actions",
+        "operate/prepare/PreparePaymentPage.css @media (max-width: 767px) .prepare-payment__actions",
       ],
     },
   ];
@@ -754,14 +757,14 @@ describe("landing scope", () => {
         .filter(({ background }) => !known.includes(tokenName(background) ?? ""))
         .map(({ where, background }) => `${where}: ${background}`);
       expect(unaccounted).toEqual([]);
-      const literals = rules.filter(({ body }) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body));
+      const literals = rules.filter(({ values }) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(values));
       expect(literals.map(({ where }) => where)).toEqual([]);
       const selectors = rules.map(({ where }) => where);
       expect([...exempt, ...textless].filter((where) => !selectors.includes(where))).toEqual([]);
     });
 
     it("use only tokens that exist", () => {
-      const names = new Set(rules.flatMap(({ body }) => [...body.matchAll(/var\((--[\w-]+)\s*\)/g)].map((m) => m[1])));
+      const names = new Set(rules.flatMap(({ values }) => tokensRead(values)));
       const scope = THEMES[0][1];
       expect([...names].filter((token) => !(token in scope) && !(token in LIGHT)).sort()).toEqual([]);
     });
@@ -808,6 +811,29 @@ describe("landing scope", () => {
         expect(failures).toEqual([]);
       });
     });
+  });
+
+  // The workspaces above are feature stylesheets. The shell and shared component styles have no such list, so check
+  // the whole app: a misspelt token with a fallback paints the fallback in every theme and nothing else notices.
+  it("every token an app stylesheet reads is global, apart from the ones named here", () => {
+    // A token set on one element reaches only what is inside it, so each is named with the rule that sets it for
+    // every rule that reads it. FloatingTutorLauncher.test.tsx checks these values.
+    const LOCAL = ["app-shell/AppShell.css .app-shell__main: --tutor-reserve"];
+    const SRC = resolve(FEATURES, "..");
+    const rules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith(".css") && !path.startsWith("landing"))
+      .flatMap((path) => cssRules(readFileSync(join(SRC, path), "utf8")).map((rule) => ({ path, ...rule })));
+    const global = new Set(
+      rules.filter(({ selector }) => GLOBAL_SCOPE.test(selector)).flatMap(({ declarations }) => Object.keys(declarations)),
+    );
+    expect(global.size).toBeGreaterThan(80);
+    const notGlobal = rules.flatMap(({ path, selector, declarations }) =>
+      tokensRead(Object.values(declarations).join(" "))
+        .filter((token) => !global.has(token))
+        // The controls inside .app-shell__main inherit from it, so they count as the same place.
+        .map((token) => `${path} ${selector.split(" ")[0]}: ${token}`),
+    );
+    expect([...new Set(notGlobal)]).toEqual(LOCAL);
   });
 
   it.each(THEMES)("%s theme text on the action fill is at least 4.5:1 in every state", (_name, tokens) => {

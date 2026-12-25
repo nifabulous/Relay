@@ -159,7 +159,7 @@
   color: var(--ink);
 }
 
-/* StatusChip: text plus icon on the surface, colour carried by the text token only. */
+/* StatusChip: text plus icon on the surface. The icon keeps StatusChip.css's status fill and glyph colour. */
 .surface-landing .status-chip {
   background: var(--surface);
   border: 1px solid var(--line2);
@@ -170,9 +170,3 @@
 .surface-landing .status-chip--danger { color: var(--bad); }
 .surface-landing .status-chip--muted { color: var(--muted); }
 .surface-landing .status-chip--action { color: var(--accInk); }
-.surface-landing .status-chip .status-chip__icon {
-  background: currentColor;
-}
-.surface-landing .status-chip .status-chip__icon > svg {
-  color: var(--surface);
-}
