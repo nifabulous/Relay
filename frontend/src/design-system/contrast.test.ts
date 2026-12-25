@@ -655,16 +655,22 @@ describe("landing scope", () => {
     });
   });
 
-  // Overview workspace. Its stylesheets are read, not described: a colour, surface or pair added to them later
+  // Migrated workspaces. Their stylesheets are read, not described: a colour, surface or pair added to one later
   // has to be measured here before this passes. The outlet is not scoped, so the page behind the cards still
-  // paints tokens.css's --color-canvas, and .surface-landing sets no background. The h1 and the tagline sit
-  // straight on it, so the old canvas is a text backdrop as well.
+  // paints tokens.css's --color-canvas, and .surface-landing sets no background. Page headings sit straight on
+  // it, so the old canvas is a text backdrop as well.
   const OLD_PALETTES: Record<string, Tokens> = { light: LIGHT, dark: DARK, black: BLACK };
-  const OVERVIEW_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../features/overview");
-  const overviewRules = readdirSync(OVERVIEW_DIR)
-    .filter((file) => file.endsWith(".css"))
-    .flatMap((file) => {
-      const css = readFileSync(join(OVERVIEW_DIR, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const FEATURES = resolve(dirname(fileURLToPath(import.meta.url)), "../features");
+  const cssIn = (dir: string): string[] =>
+    readdirSync(join(FEATURES, dir), { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return cssIn(path);
+      return entry.name.endsWith(".css") ? [path] : [];
+    });
+  const tokenName = (value = "") => /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+  const colourRules = (files: string[]) =>
+    files.flatMap((file) => {
+      const css = readFileSync(join(FEATURES, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
       return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
         where: `${file} ${selector.trim()}`,
         body,
@@ -672,89 +678,109 @@ describe("landing scope", () => {
         background: /(?:^|[;\s])background(?:-color)?:\s*([^;]+);/.exec(body)?.[1].trim(),
       }));
     });
-  const tokenName = (value: string) => /^var\((--[\w-]+)\)$/.exec(value)?.[1];
 
-  // Surfaces that hold text, and the surface each one is painted over when it is translucent.
-  const OVERVIEW_TEXT_SURFACES = [
+  // Surfaces that hold text. A translucent one is painted over the card surface.
+  const TEXT_SURFACES = [
     "--color-canvas",
     "--color-surface",
     "--color-surface-2",
+    "--color-surface-3",
     "--color-action-surface",
     "--color-success-bg",
     "--color-warning-bg",
+    "--color-danger-bg",
   ];
-  // Fills with no text on them: progress tracks, dividers and status dots.
-  const OVERVIEW_GRAPHIC_FILLS = [
-    "--color-surface-3",
-    "--color-border",
-    "--color-border-strong",
-    "--color-success",
-    "--color-warning",
-  ];
+  // Fills with no text on them: progress bars, dividers and status dots.
+  const GRAPHIC_FILLS = ["--color-border", "--color-border-strong", "--color-success", "--color-warning"];
   // The one text colour made for a single fill. It is unreadable on a surface by design, so it is measured on
   // the action fill and its states instead of on every surface.
-  const OVERVIEW_ON_FILL = "--color-on-action";
-  // The "•" between task details: a separator, not text to read.
-  const OVERVIEW_DECORATIVE = ["OverviewLaunchpad.css .overview-launchpad__task-meta > span + span::before"];
+  const ON_FILL = "--color-on-action";
 
-  it("the overview stylesheets use only colour tokens this block accounts for", () => {
-    expect(overviewRules.length).toBeGreaterThan(50);
-    const known = [...OVERVIEW_TEXT_SURFACES, ...OVERVIEW_GRAPHIC_FILLS, "--color-action"];
-    const unaccounted = overviewRules
-      .filter(({ background }) => background && !["none", "transparent"].includes(background))
-      .filter(({ background }) => !known.includes(tokenName(background!) ?? ""))
-      .map(({ where, background }) => `${where}: ${background}`);
-    expect(unaccounted).toEqual([]);
-    const literals = overviewRules.filter(({ body }) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body));
-    expect(literals.map(({ where }) => where)).toEqual([]);
+  // `exempt` lists rules WCAG 1.4.3 does not cover: separators drawn as text, and inactive controls.
+  const WORKSPACES: Array<{ name: string; files: string[]; exempt: string[] }> = [
+    {
+      name: "overview",
+      files: cssIn("overview"),
+      exempt: ["overview/OverviewLaunchpad.css .overview-launchpad__task-meta > span + span::before"],
+    },
+    {
+      name: "explore",
+      // ExplorePage also imports the lab stylesheet.
+      files: [...cssIn("explore"), "learn/labs/LabContent.css"],
+      // A letter with no terms under it: aria-hidden, not a link.
+      exempt: ["explore/ExplorePage.css .glossary-index__letter--disabled"],
+    },
+  ];
+
+  describe.each(WORKSPACES)("$name workspace stylesheets", ({ files, exempt }) => {
+    const rules = colourRules(files);
+
+    it("use only colour tokens this block accounts for", () => {
+      expect(rules.length).toBeGreaterThan(50);
+      const known = [...TEXT_SURFACES, ...GRAPHIC_FILLS, "--color-action"];
+      const unaccounted = rules
+        .filter(({ background }) => background && !["none", "transparent", "inherit"].includes(background))
+        .filter(({ background }) => !known.includes(tokenName(background) ?? ""))
+        .map(({ where, background }) => `${where}: ${background}`);
+      expect(unaccounted).toEqual([]);
+      const literals = rules.filter(({ body }) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body));
+      expect(literals.map(({ where }) => where)).toEqual([]);
+      const selectors = rules.map(({ where }) => where);
+      expect(exempt.filter((where) => !selectors.includes(where))).toEqual([]);
+    });
+
+    it("use only tokens that exist", () => {
+      const names = new Set(rules.flatMap(({ body }) => [...body.matchAll(/var\((--[\w-]+)\s*\)/g)].map((m) => m[1])));
+      const scope = THEMES[0][1];
+      expect([...names].filter((token) => !(token in scope) && !(token in LIGHT)).sort()).toEqual([]);
+    });
+
+    describe.each(THEMES)("%s theme", (name, tokens) => {
+      const backdrops: Array<[string, string]> = [
+        ["the unscoped page canvas", OLD_PALETTES[name]["--color-canvas"]],
+        ...TEXT_SURFACES.map((surface): [string, string] => [
+          surface,
+          composite(tokens[surface], tokens["--color-surface"]),
+        ]),
+      ];
+
+      it("every text colour is at least 4.5:1 on every surface that holds text", () => {
+        const colours = new Set(
+          rules
+            .filter(({ color, where }) => color && color !== "inherit" && !exempt.includes(where))
+            .map(({ color, where }) => tokenName(color) ?? `${where}: ${color}`)
+            .filter((token) => token !== ON_FILL),
+        );
+        expect(colours.size).toBeGreaterThan(2);
+        const failures = [...colours].flatMap((fg) =>
+          backdrops
+            .map(([label, bg]) => ({ pair: `${fg} on ${label}`, ratio: contrastRatio(tokens[fg], bg) }))
+            .filter(({ ratio: value }) => !(value >= 4.5)),
+        );
+        expect(failures).toEqual([]);
+      });
+
+      it("every rule that sets both text and background is at least 4.5:1", () => {
+        const pairs = rules.filter(({ color, background }) => tokenName(color) && tokenName(background));
+        expect(pairs.length).toBeGreaterThan(5);
+        const failures = pairs
+          .map(({ where, color, background }) => ({
+            where,
+            ratio: contrastRatio(
+              tokens[tokenName(color)!],
+              composite(tokens[tokenName(background)!], tokens["--color-surface"]),
+            ),
+          }))
+          .filter(({ ratio: value }) => !(value >= 4.5));
+        expect(failures).toEqual([]);
+      });
+    });
   });
 
-  describe.each(THEMES)("%s theme overview workspace text pairs", (name, tokens) => {
-    const oldCanvas = OLD_PALETTES[name]["--color-canvas"];
-    const backdrops: Array<[string, string]> = [
-      ["the unscoped page canvas", oldCanvas],
-      ...OVERVIEW_TEXT_SURFACES.map((surface): [string, string] => [
-        surface,
-        composite(tokens[surface], tokens["--color-surface"]),
-      ]),
-    ];
-
-    it("every general text colour is at least 4.5:1 on every surface that holds text", () => {
-      const colours = new Set(
-        overviewRules
-          .filter(({ color, where }) => color && color !== "inherit" && !OVERVIEW_DECORATIVE.includes(where))
-          .map(({ color, where }) => tokenName(color!) ?? `${where}: ${color}`)
-          .filter((token) => token !== OVERVIEW_ON_FILL),
-      );
-      expect(colours.size).toBeGreaterThan(2);
-      const failures = [...colours].flatMap((fg) =>
-        backdrops
-          .map(([label, bg]) => ({ pair: `${fg} on ${label}`, ratio: contrastRatio(tokens[fg], bg) }))
-          .filter(({ ratio: value }) => !(value >= 4.5)),
-      );
-      expect(failures).toEqual([]);
-    });
-
-    it("every rule that sets both text and background is at least 4.5:1", () => {
-      const pairs = overviewRules.filter(({ color, background }) => tokenName(color ?? "") && tokenName(background ?? ""));
-      expect(pairs.length).toBeGreaterThan(5);
-      const failures = pairs
-        .map(({ where, color, background }) => ({
-          where,
-          ratio: contrastRatio(
-            tokens[tokenName(color!)!],
-            composite(tokens[tokenName(background!)!], tokens["--color-surface"]),
-          ),
-        }))
-        .filter(({ ratio: value }) => !(value >= 4.5));
-      expect(failures).toEqual([]);
-    });
-
-    it("text on the action fill is at least 4.5:1 in every state", () => {
-      for (const fill of ["--color-action", "--color-action-hover", "--color-action-pressed"]) {
-        expect(contrastRatio(tokens[OVERVIEW_ON_FILL], tokens[fill]), fill).toBeGreaterThanOrEqual(4.5);
-      }
-    });
+  it.each(THEMES)("%s theme text on the action fill is at least 4.5:1 in every state", (_name, tokens) => {
+    for (const fill of ["--color-action", "--color-action-hover", "--color-action-pressed"]) {
+      expect(contrastRatio(tokens[ON_FILL], tokens[fill]), fill).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   // Translucent backgrounds (dark --badBg is rgba) paint over the canvas, so measure the composite.

@@ -54,4 +54,14 @@ describe("RelaySelect", () => {
       "United Kingdom",
     );
   });
+
+  it("carries the landing scope on its popup, which renders outside the page root", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StatefulSelect />);
+
+    await user.click(screen.getByRole("combobox", { name: "Market" }));
+    const popup = (await screen.findByRole("option", { name: "United Kingdom" })).closest(".relay-select__popup");
+    expect(popup).toHaveClass("surface-landing");
+    expect(container).not.toContainElement(popup as HTMLElement);
+  });
 });

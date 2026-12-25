@@ -16,6 +16,14 @@ const ROOTS: Array<[string, string, RegExp]> = [
   ["Atlas", "features/explore/AtlasPage.tsx", /<div className="surface-landing explore atlas" data-view=/],
 ];
 
+// Phase 3: explore. One module holds four routes and the bank detail route returns two roots, so every
+// element that opens an explore page is checked, not just the first.
+const EXPLORE_MODULES: Array<[string, string, number]> = [
+  ["ExplorePage", "features/explore/ExplorePage.tsx", 4],
+  ["SsiQualityPage", "features/explore/SsiQualityPage.tsx", 1],
+  ["BankDetailRoute", "features/explore/BankDetailRoute.tsx", 2],
+];
+
 describe("landing scope on screen roots", () => {
   it.each(ROOTS)("%s root carries surface-landing", (_name, file, pattern) => {
     expect(read(file)).toMatch(pattern);
@@ -27,6 +35,16 @@ describe("landing scope on screen roots", () => {
   });
 });
 
+describe("landing scope on every explore page root", () => {
+  it.each(EXPLORE_MODULES)("%s scopes each page root once and nothing else", (_name, file, count) => {
+    const source = read(file);
+    const roots = source.match(/<div className="(?:surface-landing )?explore(?: [\w-]+)?">/g) ?? [];
+    expect(roots).toHaveLength(count);
+    expect(roots.filter((root) => !root.includes("surface-landing"))).toEqual([]);
+    expect(source.match(/\bsurface-landing\b/g)).toHaveLength(count);
+  });
+});
+
 // The scope stylesheet only applies if the screen module pulls it in. Each page is a
 // lazy route, so importing it there keeps the scope out of the eager shell.
 const SCOPE_CSS = resolve(here, "landing-scope.css");
@@ -34,6 +52,9 @@ const PAGES: Array<[string, string]> = [
   ["Prepare", "features/operate/prepare/PreparePaymentPage.tsx"],
   ["Tracking", "features/operate/tracking/TrackingPage.tsx"],
   ["Atlas", "features/explore/AtlasPage.tsx"],
+  ["Explore, banks, schemes and glossary", "features/explore/ExplorePage.tsx"],
+  ["SSI quality", "features/explore/SsiQualityPage.tsx"],
+  ["Bank detail", "features/explore/BankDetailRoute.tsx"],
 ];
 
 describe("landing scope stylesheet reaches each route screen", () => {

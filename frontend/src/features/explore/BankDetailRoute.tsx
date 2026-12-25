@@ -17,6 +17,7 @@ import { SettlementInstructions } from "./SettlementInstructions";
 import { StatusChip } from "../../design-system/StatusChip";
 import type { AsyncStatus } from "../../design-system/types";
 import type { ApiProblem } from "../../api/problem";
+import "../../design-system/landing-scope.css";
 import "./ExplorePage.css";
 
 const CONFIDENCE_RANK: Record<SuggestedIntermediary["confidence"], number> = {
@@ -163,7 +164,7 @@ export function BankDetailRoute() {
   // a not-found block passed as a child would never render.
   if (lookup.data && !lookup.data.found) {
     return (
-      <div className="explore">
+      <div className="surface-landing explore">
         <nav className="explore__breadcrumb" aria-label="Breadcrumb">
           <Link to="/explore/banks">Bank Directory</Link>
           <span aria-hidden="true">/</span>
@@ -189,7 +190,7 @@ export function BankDetailRoute() {
   else if (lookup.data) status = "success";
 
   return (
-    <div className="explore">
+    <div className="surface-landing explore">
       <nav className="explore__breadcrumb" aria-label="Breadcrumb">
         <Link to="/explore/banks">Bank Directory</Link>
         <span aria-hidden="true">/</span>
