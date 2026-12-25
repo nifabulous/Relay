@@ -454,24 +454,24 @@
 }
 
 /* Desktop: keep the end of a page clear of the Tutor button, and of the notice
-   under it while the Tutor is unavailable. Written as the exact complement of
-   the block above: browser zoom gives fractional widths, and at 1023.5px
-   neither `max-width: 1023px` nor `min-width: 1024px` matches. */
+   under it while the Tutor is unavailable. --tutor-reserve is the one switch:
+   the room under the content and the scroll margin of its controls both read
+   it, so a control reached with Tab never stops underneath the cluster.
+   The query is the exact complement of the block above: browser zoom gives
+   fractional widths, and at 1023.5px neither `max-width: 1023px` nor
+   `min-width: 1024px` matches. */
 @media not all and (max-width: 1023px) {
   .app-shell__main {
-    padding-bottom: var(--desktop-tutor-reserve);
-  }
-
-  .app-shell__main :where(a, button, input, select, textarea, [tabindex]):not([tabindex="-1"]) {
-    scroll-margin-bottom: var(--desktop-tutor-reserve);
+    --tutor-reserve: var(--desktop-tutor-reserve);
+    padding-bottom: var(--tutor-reserve);
   }
 
   .app-shell:has(.tutor-fab__reason) .app-shell__main {
-    padding-bottom: var(--desktop-notice-reserve);
+    --tutor-reserve: var(--desktop-notice-reserve);
   }
 
-  .app-shell:has(.tutor-fab__reason) .app-shell__main :where(a, button, input, select, textarea, [tabindex]):not([tabindex="-1"]) {
-    scroll-margin-bottom: var(--desktop-notice-reserve);
+  .app-shell__main :where(a, button, input, select, textarea, [tabindex]):not([tabindex="-1"]) {
+    scroll-margin-bottom: var(--tutor-reserve);
   }
 }
 

@@ -387,9 +387,9 @@ describe("FloatingTutorLauncher — room under the button on desktop", () => {
   const reserve = (name: string) => TOKENS_CSS.match(new RegExp(`${name}:\\s*calc\\(([\\s\\S]*?)\\);`))?.[1] ?? "";
 
   it("always reserves space under page content for the button, whether or not the Tutor works", () => {
-    expect(declarationsOf(APP_SHELL_CSS, ".app-shell__main", DESKTOP)["padding-bottom"]).toBe(
-      "var(--desktop-tutor-reserve)",
-    );
+    const main = declarationsOf(APP_SHELL_CSS, ".app-shell__main", DESKTOP);
+    expect(main["--tutor-reserve"]).toBe("var(--desktop-tutor-reserve)");
+    expect(main["padding-bottom"]).toBe("var(--tutor-reserve)");
     // The offset the cluster sits at on desktop, the button, and a gap.
     expect(reserve("--desktop-tutor-reserve")).toMatch(
       /^\s*var\(--space-5\) \+\s+var\(--floating-button-height\) \+\s+var\(--space-3\)\s*$/,
@@ -400,9 +400,16 @@ describe("FloatingTutorLauncher — room under the button on desktop", () => {
 
   it("reserves more while the notice shows", () => {
     const main = declarationsOf(APP_SHELL_CSS, ".app-shell:has(.tutor-fab__reason) .app-shell__main", DESKTOP);
-    expect(main["padding-bottom"]).toBe("var(--desktop-notice-reserve)");
+    expect(main).toEqual({ "--tutor-reserve": "var(--desktop-notice-reserve)" });
     expect(reserve("--desktop-notice-reserve")).toMatch(
       /^\s*var\(--space-5\) \+\s+var\(--floating-cluster-min-height\) \+\s+var\(--space-3\)\s*$/,
     );
+  });
+
+  it("keeps controls reached with Tab clear of the cluster in both states", () => {
+    const focusable = '.app-shell__main :where(a, button, input, select, textarea, [tabindex]):not([tabindex="-1"])';
+    expect(declarationsOf(APP_SHELL_CSS, focusable, DESKTOP)).toEqual({
+      "scroll-margin-bottom": "var(--tutor-reserve)",
+    });
   });
 });
