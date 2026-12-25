@@ -1,6 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { CURRICULUM } from "../src/features/learn/curriculum";
+
+const MODULE_IDS = CURRICULUM.map((module) => module.id);
+
 /**
  * Every workspace on the landing tokens, checked as rendered. Unit tests read
  * the stylesheets; this covers what only a browser can answer: the font each
@@ -17,6 +21,10 @@ const ROUTES: Array<{ path: string; ready: string }> = [
   { path: "/app/explore/glossary", ready: ".glossary-entry" },
   { path: "/app/explore/ssi-quality", ready: ".ssi-quality__table-wrap" },
   { path: "/app/explore/atlas", ready: ".atlas h1" },
+  { path: "/app/learn", ready: ".learn-curriculum" },
+  { path: "/app/learn/practice", ready: ".practice-page h1" },
+  { path: "/app/learn/cases/canada-us-supplier", ready: ".learn-page h1" },
+  ...MODULE_IDS.map((id) => ({ path: `/app/learn/${id}`, ready: ".lab-content" })),
 ];
 
 /** Text elements inside a scoped root that did not end up in Geist. */
@@ -46,8 +54,13 @@ async function expectContrastInEveryTheme(page: Page, selector: string) {
 }
 
 test.describe("Landing scope, as rendered", () => {
-  test.beforeEach(({}, testInfo) => {
+  test.beforeEach(async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "sets its own viewports and themes, so one project covers it");
+    // Complete every module, so no lab is locked behind another.
+    await page.addInitScript((completedModuleIds) => {
+      localStorage.setItem("relay:progress", JSON.stringify({ schemaVersion: 1, completedModuleIds }));
+      localStorage.setItem("relay:legacy-imported", "1");
+    }, MODULE_IDS);
   });
 
   for (const { path, ready } of ROUTES) {
